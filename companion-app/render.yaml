@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: haven-smarthome
+    runtime: node
+    rootDir: companion-app
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: AWS_IOT_ENDPOINT
+        value: a1vzvyrus3qan7-ats.iot.us-west-2.amazonaws.com
+      - key: AWS_THING_ID
+        value: BEC039-Capstone-Thing-Inoc
+      - key: AWS_CERT_CA
+        sync: false
+      - key: AWS_CERT_CRT
+        sync: false
+      - key: AWS_CERT_PRIVATE
+        sync: false

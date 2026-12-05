@@ -1,0 +1,18 @@
+{
+  "name": "Haven. — Smart Weather & Flood-Ready Home",
+  "short_name": "Haven.",
+  "description": "Companion app for Smart Door Lock, Climate & Lighting, and Flood Guard (Zuitt BEC039)",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF7F0",
+  "theme_color": "#FAF7F0",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

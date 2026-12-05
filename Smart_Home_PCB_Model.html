@@ -1,0 +1,2849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haven. — Shared Wafer PCB Model &amp; Reduced Pin Specification</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-alt: #1e293b;
+      --border: #293548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --f1: #f59e0b;
+      --f2: #38bdf8;
+      --f3: #f43f5e;
+      --pwr5: #ef4444;
+      --pwr3: #fb923c;
+      --gnd: #64748b;
+      --ok: #22c55e;
+      --pcb-green: #14532d;
+      --pcb-green-dark: #0e3b20;
+      --pcb-brown: #7c4a1e;
+      --pcb-brown-dark: #5c3514;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--f1);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .top-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .stat-chip {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 8px 13px;
+      text-align: center;
+    }
+
+    .stat-chip .num {
+      font-size: 17px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .stat-chip .num.accent { color: #4ade80; }
+    .stat-chip .lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .btn-print {
+      background: #f59e0b;
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.12s;
+    }
+    .btn-print:hover { background: #fbbf24; transform: translateY(-1px); }
+
+    /* Layout Container */
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-right: 4px;
+    }
+
+    .pill-btn {
+      background: var(--panel-alt);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pill-btn:hover { border-color: #64748b; color: #fff; }
+    .pill-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .pill-btn.active[data-filter="f1"] { background: #b45309; border-color: var(--f1); }
+    .pill-btn.active[data-filter="f2"] { background: #0369a1; border-color: var(--f2); }
+    .pill-btn.active[data-filter="f3"] { background: #be123c; border-color: var(--f3); }
+    .pill-btn.active[data-filter="pwr"] { background: #991b1b; border-color: #ef4444; }
+
+    .toggle-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 7px;
+      user-select: none;
+    }
+    .toggle-check input { accent-color: #38bdf8; cursor: pointer; }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .card-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* PCB Canvas Wrapper */
+    .pcb-stage {
+      padding: 18px;
+      background: radial-gradient(circle at 50% 35%, #172033 0%, #0b1120 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    #pcbSvg {
+      width: 100%;
+      max-width: 580px;
+      height: auto;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
+      user-select: none;
+    }
+
+    #pcb3dWrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #pcb3dCanvas {
+      width: 100%;
+      max-width: 820px;
+      height: 540px;
+      border-radius: 12px;
+      cursor: grab;
+      background: radial-gradient(circle at 50% 42%, #1a2742 0%, #090f1d 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      touch-action: none;
+      display: block;
+    }
+    #pcb3dCanvas:active { cursor: grabbing; }
+
+    .controls-3d {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 820px;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 11.5px;
+    }
+
+    .lift-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #cbd5e1;
+      padding: 2px 8px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+    .lift-slider-wrap input[type="range"] {
+      width: 92px;
+      accent-color: #4ade80;
+      cursor: pointer;
+    }
+
+    .hidden { display: none !important; }
+
+    .pcb-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      width: 100%;
+      font-size: 11.5px;
+      color: #cbd5e1;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Inspector Panel */
+    .inspector-body {
+      padding: 16px 18px;
+    }
+
+    .inspect-empty {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px dashed #334155;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-bottom: 14px;
+    }
+
+    .inspect-detail {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .inspect-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .inspect-detail h3 {
+      font-size: 15.5px;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+
+    .inspect-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .inspect-kv {
+      background: var(--panel-alt);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    .inspect-kv .k {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .inspect-kv .v {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+
+    .solder-tip {
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 3px solid var(--f1);
+      padding: 8px 10px;
+      border-radius: 0 7px 7px 0;
+      font-size: 12px;
+      color: #fde68a;
+      margin-top: 8px;
+    }
+
+    /* Quick Spec List in Sidebar */
+    .spec-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.65);
+      font-size: 12.2px;
+    }
+
+    .spec-row:last-child { border-bottom: none; }
+    .spec-row .sk { color: var(--muted); }
+    .spec-row .sv { color: #f8fafc; font-weight: 600; text-align: right; }
+
+    /* Pinout & BOM Sections */
+    .section-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 980px) {
+      .section-grid { grid-template-columns: 1fr; }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.3px;
+    }
+
+    th {
+      background: #1e293b;
+      color: #cbd5e1;
+      text-align: left;
+      padding: 9px 12px;
+      font-size: 10.8px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(41, 53, 72, 0.7);
+      vertical-align: top;
+      color: #e2e8f0;
+    }
+
+    tbody tr:hover { background: rgba(30, 41, 59, 0.55); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .mono {
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 11.5px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .feat-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    .badge-sm {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .b-solder { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .b-plug { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .b-cut { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+
+    /* Soldering Guide Cards */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      padding: 16px 18px;
+    }
+
+    @media (max-width: 980px) {
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 580px) {
+      .steps-grid { grid-template-columns: 1fr; }
+    }
+
+    .step-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #1d4ed8;
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .step-box h4 {
+      font-size: 13px;
+      margin-bottom: 5px;
+      color: #f8fafc;
+    }
+
+    .step-box p {
+      font-size: 11.8px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    /* 3 Distinct Features Strip */
+    .features-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .features-strip { grid-template-columns: 1fr; }
+    }
+
+    .feat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .feat-card:hover {
+      transform: translateY(-2px);
+      background: #162033;
+    }
+
+    .feat-card.f1 { border-top-color: var(--f1); }
+    .feat-card.f2 { border-top-color: var(--f2); }
+    .feat-card.f3 { border-top-color: var(--f3); }
+    .feat-card.active-card {
+      background: #172540;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+    }
+
+    .feat-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .feat-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .feat-card.f1 .feat-kicker { color: var(--f1); }
+    .feat-card.f2 .feat-kicker { color: var(--f2); }
+    .feat-card.f3 .feat-kicker { color: var(--f3); }
+
+    .feat-pin-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--panel-alt);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .feat-card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 5px;
+    }
+
+    .feat-card p {
+      font-size: 11.8px;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+
+    .feat-card .feat-hw {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid rgba(51, 65, 85, 0.65);
+      font-size: 10.8px;
+      color: #cbd5e1;
+    }
+
+    /* Interactive SVG Hover/Select states */
+    .comp-node {
+      cursor: pointer;
+      transition: opacity 0.18s ease, filter 0.18s ease;
+    }
+    .comp-node:hover {
+      filter: brightness(1.18) drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+    }
+    .comp-node.selected {
+      filter: drop-shadow(0 0 9px rgba(56, 189, 248, 0.95));
+    }
+    .dimmed { opacity: 0.18 !important; }
+
+    /* Dark-Mode Wiring Schematic Section (Block Diagram Style) */
+    .schematic-card {
+      background: #131720;
+      border: 1px solid #262e3f;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .schematic-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid #262e3f;
+      background: #171c28;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .schematic-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sch-tab {
+      background: #1e2534;
+      color: #cbd5e1;
+      border: 1px solid #2f3a50;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sch-tab:hover { border-color: #64748b; color: #fff; }
+    .sch-tab.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    .sch-tab.active[data-sch="f1"] { background: #b45309; border-color: #f59e0b; }
+    .sch-tab.active[data-sch="f2"] { background: #0369a1; border-color: #38bdf8; }
+    .sch-tab.active[data-sch="f3"] { background: #be123c; border-color: #f43f5e; }
+    .sch-tab.active[data-sch="pwr"] { background: #991b1b; border-color: #ef4444; }
+
+    .schematic-canvas-wrap {
+      background: #131720;
+      padding: 18px 18px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #schematicSvg {
+      width: 100%;
+      max-width: 1180px;
+      height: auto;
+      display: block;
+    }
+
+    .schematic-legend {
+      width: 100%;
+      max-width: 1180px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #232b3b;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .wire-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .wire-bar {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Print styling */
+    @media print {
+      body { background: #ffffff; color: #0f172a; }
+      .controls-bar, .btn-print { display: none !important; }
+      .card, .topbar { border-color: #cbd5e1; break-inside: avoid; }
+      .card { background: #ffffff; color: #0f172a; }
+      td, th { color: #0f172a; border-color: #cbd5e1; }
+      th { background: #f1f5f9; }
+      .mono { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">Haven. Smart Weather &amp; Flood-Ready Home · Exact HS-02 07CM×09CM Perfboard</div>
+      <h1>HS-02 7×9 cm Perfboard Layout Model &amp; Reduced Pin Specs</h1>
+      <div class="subtitle">1:1 Replica of Your HS-02 07CM*09CM Board (24×30 Holes · Rows 01–30) · Solderless ESP32-S3 Plug-In Sockets</div>
+    </div>
+    <div class="top-badges">
+      <div class="stat-chip">
+        <div class="num accent">19 GPIOs</div>
+        <div class="lbl">Full 3-Feature Build</div>
+      </div>
+      <div class="stat-chip">
+        <div class="num">0 Solder</div>
+        <div class="lbl">On ESP32-S3 Board</div>
+      </div>
+      <div class="stat-chip">
+        <div class="num">7 × 9 cm</div>
+        <div class="lbl">2.54 mm Wafer PCB</div>
+      </div>
+      <button class="btn-print" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 3 DISTINCT CAPSTONE FEATURES OVERVIEW -->
+    <section class="features-strip" aria-label="Three distinct capstone features">
+      <article class="feat-card f1" data-card-filter="f1" title="Click to highlight Feature 1 on the PCB">
+        <div class="feat-card-top">
+          <span class="feat-kicker">Feature 1 · Member 1 (John Michael)</span>
+          <span class="feat-pin-pill">12 GPIOs</span>
+        </div>
+        <h3>Smart Door Lock &amp; 4×4 Membrane Keypad</h3>
+        <p>Controls the front-door SG90 lock bolt (0° locked / 90° unlocked) via physical 4×4 Membrane Switch PIN entry (# submit, * clear/lock), an instant hardware-interrupt indoor push button, or remote AWS IoT commands. Three wrong PINs trigger the buzzer alarm and a live security alert.</p>
+        <div class="feat-hw"><strong>Hardware:</strong> 4×4 Keypad (<span class="mono">IO4–7, 15–18</span>), SG90 Servo (<span class="mono">IO12</span>), Push Button (<span class="mono">IO14</span>), Green LED (<span class="mono">IO9</span>), Shared Buzzer (<span class="mono">IO10</span>)</div>
+      </article>
+
+      <article class="feat-card f2" data-card-filter="f2" title="Click to highlight Feature 2 on the PCB">
+        <div class="feat-card-top">
+          <span class="feat-kicker">Feature 2 · Member 2</span>
+          <span class="feat-pin-pill">4 GPIOs</span>
+        </div>
+        <h3>Smart Room Climate &amp; Auto-Lighting</h3>
+        <p>Monitors real-time room temperature &amp; humidity (3-pin DHT11) and ambient light (LDR + 10kΩ). Automatically turns ON the 3V DC cooling fan above temperature threshold and switches ON the White Room LED when dark, with Auto/Manual override in Haven.</p>
+        <div class="feat-hw"><strong>Hardware:</strong> DHT11 (<span class="mono">IO42</span>), LDR + 10kΩ (<span class="mono">IO1</span>), White LED (<span class="mono">IO41</span>), PN2222A + 220Ω + 1N4007 Fan (<span class="mono">IO21</span>)</div>
+      </article>
+
+      <article class="feat-card f3" data-card-filter="f3" title="Click to highlight Feature 3 on the PCB">
+        <div class="feat-card-top">
+          <span class="feat-kicker">Feature 3 · Member 3</span>
+          <span class="feat-pin-pill">3 GPIOs</span>
+        </div>
+        <h3>Flood Detector &amp; Water Level Indicator</h3>
+        <p>Continuously reads water depth to classify <strong>DRY</strong>, <strong>WARNING</strong>, and <strong>FLOOD</strong> states. Lights the <strong>Blue LED</strong> when water is detected (WARNING), and flashes the <strong>Red alert LED</strong>, sounds the shared buzzer siren, and pushes an AWS emergency alert on FLOOD.</p>
+        <div class="feat-hw"><strong>Hardware:</strong> Water Level Sensor (<span class="mono">IO2</span>), Blue Warning LED (<span class="mono">IO39</span>), Red Flood LED (<span class="mono">IO38</span>)</div>
+      </article>
+    </section>
+
+    <!-- INTERACTIVE CONTROLS -->
+    <section class="controls-bar" aria-label="Board viewer controls">
+      <div class="control-group">
+        <span class="control-label">Filter Feature:</span>
+        <button class="pill-btn active" data-filter="all">All Features (19 GPIOs)</button>
+        <button class="pill-btn" data-filter="f1">F1: Door + Keypad (12)</button>
+        <button class="pill-btn" data-filter="f2">F2: Climate &amp; Light (4)</button>
+        <button class="pill-btn" data-filter="f3">F3: Flood Alert (3)</button>
+        <button class="pill-btn" data-filter="pwr">Power &amp; GND Rails</button>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Board View:</span>
+        <button class="pill-btn active" id="btnTopView">2D Top (Numbers 01–30)</button>
+        <button class="pill-btn" id="btnBottomView">2D Bottom (Copper Solder)</button>
+        <button class="pill-btn" id="btn3dView">3D Finished Model (Rotate)</button>
+        <button class="pill-btn" id="btnBoardColor">Board: HS-02 Brown</button>
+      </div>
+
+      <div class="control-group">
+        <label class="toggle-check">
+          <input type="checkbox" id="chkEspGhost" checked />
+          <span>Show ESP32-S3 Plugged In</span>
+        </label>
+        <label class="toggle-check">
+          <input type="checkbox" id="chkTraces" checked />
+          <span>Show Jumper Traces</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- MAIN PCB VISUAL + SIDEBAR INSPECTOR -->
+    <section class="workspace-grid">
+      <!-- LEFT: SVG WAFER BOARD MODEL -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title" id="viewModeTitle">3D Finished Product View — Drag to Rotate 360°, Scroll to Zoom</div>
+            <div class="card-sub" id="viewModeSub">Drag anywhere to orbit around &amp; underneath the wafer PCB. Use the slider to lift the ESP32-S3 out of its female sockets!</div>
+          </div>
+          <span class="badge-sm b-plug">ESP32 Removable</span>
+        </div>
+
+        <div class="pcb-stage">
+          <!-- 3D INTERACTIVE CANVAS VIEW -->
+          <div id="pcb3dWrap" class="hidden">
+            <canvas id="pcb3dCanvas" width="820" height="580" aria-label="Interactive 3D Finished HS-02 Perfboard Model"></canvas>
+            <div class="controls-3d">
+              <button class="pill-btn" id="camIso">Isometric</button>
+              <button class="pill-btn" id="camTop">Top-Down</button>
+              <button class="pill-btn" id="camSide">Side Profile</button>
+              <button class="pill-btn" id="camBottom">Underside Copper</button>
+              <button class="pill-btn" id="camSpin">Auto-Spin: OFF</button>
+              <button class="pill-btn active" id="camWired">Wired Modules: ON</button>
+              <button class="pill-btn active" id="camLabels">Labels: ON</button>
+              <label class="lift-slider-wrap" title="Slide to unplug the ESP32-S3 from the 2x 1x22 female sockets">
+                <span>Unplug ESP32:</span>
+                <input type="range" id="espLiftSlider" min="0" max="100" value="0" />
+              </label>
+            </div>
+          </div>
+
+          <!-- 2D SCHEMATIC PERFBOARD VIEW (EXACT HS-02 07CM*09CM PORTRAIT: 24 COLS x 30 ROWS) -->
+          <svg id="pcbSvg" viewBox="0 0 680 790" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Exact HS-02 07CM*09CM Perfboard Layout Model"></svg>
+
+          <div class="pcb-legend">
+            <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>Feature 1: Door Lock</span>
+            <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Feature 2: Climate Fan</span>
+            <span class="legend-item"><span class="swatch" style="background:#f43f5e"></span>Feature 3: Flood Detector</span>
+            <span class="legend-item"><span class="swatch" style="background:#ef4444"></span>EXT 5V Motor Bus</span>
+            <span class="legend-item"><span class="swatch" style="background:#fb923c"></span>3.3V Logic Sensor Bus</span>
+            <span class="legend-item"><span class="swatch" style="background:#94a3b8"></span>Common GND Bus</span>
+            <span class="legend-item"><span class="swatch" style="background:#1e293b; border:1.5px solid #cbd5e1"></span>Female Socket / Plug-In Header</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: COMPONENT INSPECTOR + BOARD SPECS -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Component &amp; Pin Inspector</div>
+            <div class="card-sub">Click a part on the wafer board</div>
+          </div>
+        </div>
+
+        <div class="inspector-body">
+          <div id="inspectorPanel">
+            <div class="inspect-empty">
+              <strong>Interactive Workbench Tip:</strong> Click any socket, resistor, LED, transistor, diode, or pin header on the wafer board to view exact ESP32-S3 GPIO routing, polarity, and soldering notes.
+            </div>
+          </div>
+
+          <h3 style="font-size:13px; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8; margin-bottom:8px;">
+            General PCB &amp; Electrical Specs
+          </h3>
+          <div class="spec-list">
+            <div class="spec-row">
+              <span class="sk">Exact PCB Board</span>
+              <span class="sv">HS-02 07CM*09CM Phenolic Brown (2.54 mm)</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">Exact Hole Matrix</span>
+              <span class="sv">24 Cols (5|5|5|5|4) × 30 Rows (01–30)</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">Component Side</span>
+              <span class="sv">Top printed grid &amp; 01–30 numbers (solder under)</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">ESP32-S3 Mounting</span>
+              <span class="sv" style="color:#4ade80;">2× 1×22 Female Header Sockets (No ESP Solder!)</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">ESP32 Socket Spacing</span>
+              <span class="sv">9–10 holes apart (22.86–25.4 mm)*</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">Total GPIOs Used</span>
+              <span class="sv">19 of 24 safe GPIOs (12 Bottom · 7 Top)</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">Logic Power Bus</span>
+              <span class="sv">3.3V from ESP32-S3 (Sensors Only · &lt;40 mA)</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">Actuator Power Bus</span>
+              <span class="sv">External 5V DC (1× SG90 + 3V Fan · ~0.8A peak)</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">Ground Topology</span>
+              <span class="sv">Star / Bus Common GND (ESP + Ext 5V Tied)</span>
+            </div>
+            <div class="spec-row">
+              <span class="sk">Solder Wire Gauge</span>
+              <span class="sv">22 AWG solid-core (power) · 24–26 AWG (signal)</span>
+            </div>
+          </div>
+
+          <div class="solder-tip" style="margin-top:12px;">
+            <strong>*Socket Alignment Trick:</strong> Never guess 9 vs 10 holes! Plug both loose 1×22 female headers directly onto your ESP32-S3 pins first, drop the whole assembly onto the wafer board, tack-solder the 4 corner pins, then unplug the ESP32 before soldering the remaining 40 socket pins.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- INTERACTIVE FEATURE WIRING SCHEMATICS (DARK BLOCK DIAGRAM STYLE)    -->
+    <!-- =================================================================== -->
+    <section class="schematic-card" aria-label="Feature Wiring Connection Schematics">
+      <div class="schematic-header">
+        <div>
+          <div class="card-title" id="schTitle">Feature Wiring Schematic — Feature 2: Smart Room Climate &amp; Auto-Lighting</div>
+          <div class="card-sub" id="schSub">Switch tabs to inspect clean pin-to-pin wiring connections for each feature and the shared 5V / 3.3V / GND power rails.</div>
+        </div>
+        <div class="schematic-tabs">
+          <button class="sch-tab" data-sch="f1">Feature 1: Door + Keypad</button>
+          <button class="sch-tab active" data-sch="f2">Feature 2: Climate + Light</button>
+          <button class="sch-tab" data-sch="f3">Feature 3: Flood Alert</button>
+          <button class="sch-tab" data-sch="pwr">Power &amp; GND Bus</button>
+        </div>
+      </div>
+
+      <div class="schematic-canvas-wrap">
+        <svg id="schematicSvg" viewBox="0 0 1120 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Feature Block Wiring Schematic"></svg>
+        <div class="schematic-legend">
+          <span class="wire-key"><span class="wire-bar" style="background:#ef4444"></span>EXT 5V (Motors)</span>
+          <span class="wire-key"><span class="wire-bar" style="background:#facc15"></span>3.3V Logic Rail</span>
+          <span class="wire-key"><span class="wire-bar" style="background:#e2e8f0"></span>Common GND Bus</span>
+          <span class="wire-key"><span class="wire-bar" style="background:#22d3ee"></span>Digital / Sensor Signal</span>
+          <span class="wire-key"><span class="wire-bar" style="background:#f59e0b"></span>PWM / Matrix / Control</span>
+          <span class="wire-key"><span class="wire-bar" style="background:#a855f7"></span>ADC1 Analog Input</span>
+          <span class="wire-key"><span class="wire-bar" style="background:#94a3b8"></span>USB-C Data / Logic</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIN REDUCTION COMPARISON + COMPLETE PINOUT TABLE -->
+    <section class="section-grid">
+      <!-- PIN REDUCTION SUMMARY -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">How We Cut Pins by 56% (27 GPIOs → 12 GPIOs)</div>
+            <div class="card-sub">Every feature works identically in hardware + Haven. app with less than half the soldering</div>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Optimization</th>
+              <th>Before</th>
+              <th>After</th>
+              <th>Saved</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Single Shared ESP32-S3</strong><br/><span style="color:#94a3b8;font-size:11px;">All 3 modules on 1 wafer PCB</span></td>
+              <td>3 ESP32s<br/>(3 boards)</td>
+              <td>1 ESP32-S3<br/>(plug-in socket)</td>
+              <td><span class="badge-sm b-solder">2 PCBs + 2 USBs</span></td>
+            </tr>
+            <tr>
+              <td><strong>8-Pin Inline Keypad Header</strong><br/><span style="color:#94a3b8;font-size:11px;">Matches stage2_keypad.cpp pins 4–7 &amp; 15–18</span></td>
+              <td>Loose jumpers</td>
+              <td>8 straight traces<br/>(<span class="mono">Cols 5–12</span>)</td>
+              <td><span class="badge-sm b-plug">Plug-In Ribbon</span></td>
+            </tr>
+            <tr>
+              <td><strong>Unified Passive Buzzer</strong><br/><span style="color:#94a3b8;font-size:11px;">Soft PIN chimes + loud flood siren</span></td>
+              <td>2 Buzzers<br/>(2 GPIOs)</td>
+              <td>1 Passive Buzzer<br/>(<span class="mono">GPIO 10</span>)</td>
+              <td><span class="badge-sm b-solder">-1 GPIO</span></td>
+            </tr>
+            <tr>
+              <td><strong>Trimmed LEDs &amp; Auto-Light</strong><br/><span style="color:#94a3b8;font-size:11px;">Green (Door), Blue (Water), Red (Flood) only</span></td>
+              <td>7–8 LEDs + LDR<br/>(8–9 resistors)</td>
+              <td>3 LEDs<br/>(Only 220Ω used!)</td>
+              <td><span class="badge-sm b-solder">-6 GPIOs</span></td>
+            </tr>
+            <tr>
+              <td><strong>App Overrides for F2 &amp; F3</strong><br/><span style="color:#94a3b8;font-size:11px;">Keep 1 physical button for F1 Door</span></td>
+              <td>3 Push Buttons<br/>(3 GPIOs)</td>
+              <td>1 Push Button<br/>(<span class="mono">GPIO 14</span>)</td>
+              <td><span class="badge-sm b-solder">-2 GPIOs</span></td>
+            </tr>
+            <tr>
+              <td><strong>Blue Light Indicator for Water Sensor</strong><br/><span style="color:#94a3b8;font-size:11px;">Replaces 2nd servo / 4-pin stepper (1 servo total!)</span></td>
+              <td>2nd Servo / 4-pin Stepper</td>
+              <td>Blue LED + 220Ω<br/>(<span class="mono">GPIO 39</span>)</td>
+              <td><span class="badge-sm b-solder">Saves 1 Servo</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- FINAL 12-GPIO PINOUT -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Final Unified ESP32-S3 Pinout (19 GPIOs)</div>
+            <div class="card-sub">Stage 1 verified pins preserved · Zero strapping/PSRAM/ADC2 conflicts</div>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>GPIO</th>
+              <th>Side</th>
+              <th>Feature</th>
+              <th>Component &amp; Mounting</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="mono">GPIO 12</span></td>
+              <td>Left #18</td>
+              <td><span class="feat-dot" style="background:var(--f1)"></span>F1 Door</td>
+              <td>SG90 Door Servo <span class="badge-sm b-plug">3-Pin Plug</span> (EXT 5V)</td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 14</span></td>
+              <td>Left #20</td>
+              <td><span class="feat-dot" style="background:var(--f1)"></span>F1 Door</td>
+              <td>Indoor Push Button → GND <span class="badge-sm b-solder">On-Board</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 9</span></td>
+              <td>Left #15</td>
+              <td><span class="feat-dot" style="background:var(--f1)"></span>F1 Door</td>
+              <td>Green LED + 220Ω → GND <span class="badge-sm b-solder">On-Board</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 4–7</span></td>
+              <td>Bottom #4–7</td>
+              <td><span class="feat-dot" style="background:var(--f1)"></span>F1 Door</td>
+              <td>4×4 Membrane Keypad Rows R1–R4 <span class="badge-sm b-plug">8-Pin Header</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 15–18</span></td>
+              <td>Bottom #8–11</td>
+              <td><span class="feat-dot" style="background:var(--f1)"></span>F1 Door</td>
+              <td>4×4 Membrane Keypad Cols C1–C4 <span class="badge-sm b-plug">8-Pin Header</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 10</span></td>
+              <td>Left #16</td>
+              <td><span class="feat-dot" style="background:var(--f1)"></span>F1 + F3</td>
+              <td>Shared Passive Buzzer (LEDC ch 4) <span class="badge-sm b-solder">On-Board</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 38</span></td>
+              <td>Right #10</td>
+              <td><span class="feat-dot" style="background:var(--f3)"></span>F1 + F3</td>
+              <td>Red Flood/Alert LED + 220Ω <span class="badge-sm b-solder">On-Board</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 42</span></td>
+              <td>Top #6</td>
+              <td><span class="feat-dot" style="background:var(--f2)"></span>F2 Climate</td>
+              <td>3-Pin DHT11 Temp/Humidity <span class="badge-sm b-plug">3-Pin Socket</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 1</span></td>
+              <td>Top #4</td>
+              <td><span class="feat-dot" style="background:var(--f2)"></span>F2 Light</td>
+              <td>LDR Photoresistor + 10kΩ (ADC1) <span class="badge-sm b-solder">On-Board</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 41</span></td>
+              <td>Top #7</td>
+              <td><span class="feat-dot" style="background:var(--f2)"></span>F2 Light</td>
+              <td>White Room LED + 220Ω <span class="badge-sm b-solder">On-Board</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 21</span></td>
+              <td>Top #18</td>
+              <td><span class="feat-dot" style="background:var(--f2)"></span>F2 Climate</td>
+              <td>PN2222A (220Ω) + 1N4007 → 3V Fan <span class="badge-sm b-plug">2-Pin Fan</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 2</span></td>
+              <td>Right #5</td>
+              <td><span class="feat-dot" style="background:var(--f3)"></span>F3 Flood</td>
+              <td>Water Level Sensor (ADC1) <span class="badge-sm b-plug">3-Pin Plug</span></td>
+            </tr>
+            <tr>
+              <td><span class="mono">GPIO 39</span></td>
+              <td>Right #9</td>
+              <td><span class="feat-dot" style="background:var(--f3)"></span>F3 Flood</td>
+              <td>Blue Water-Warning LED + 220Ω <span class="badge-sm b-solder">On-Board</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REDUCED BILL OF MATERIALS (INCLUDING PCB & SOCKETS) -->
+    <section class="card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Reduced Single-PCB Bill of Materials (Solderable Wafer Board Edition)</div>
+          <div class="card-sub">Everything permanently soldered vs. plugged into headers so your ESP32-S3 and sensors remain 100% reusable</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Feature</th>
+            <th style="text-align:center;">Qty</th>
+            <th>Mounting Style</th>
+            <th>Specification / Polarity Check</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Universal Perfboard (Wafer Board)</strong></td>
+            <td>PCB Base</td>
+            <td style="text-align:center;"><strong>1</strong></td>
+            <td><span class="badge-sm b-solder">Base Board</span></td>
+            <td>7 × 9 cm, 2.54 mm (0.1") pitch, ~24 × 30 copper pads</td>
+          </tr>
+          <tr>
+            <td><strong>1×22 Female Pin Header Sockets</strong></td>
+            <td>ESP32 Mount</td>
+            <td style="text-align:center;"><strong>2</strong></td>
+            <td><span class="badge-sm b-solder">Solder to PCB</span></td>
+            <td>2.54 mm pitch (or cut from 1×40 strips). <strong>ESP32-S3 plugs in — zero ESP solder!</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Male / Female Header Pins (2.54 mm)</strong></td>
+            <td>Off-Board Plugs</td>
+            <td style="text-align:center;"><strong>21 pins</strong></td>
+            <td><span class="badge-sm b-solder">Solder to PCB</span></td>
+            <td>1× 8-pin Male (4×4 Keypad), 1× 3-pin Male (Door Servo), 1× 2-pin Male (EXT 5V), 2× 3-pin Female (DHT11, Water), 1× 2-pin (Fan)</td>
+          </tr>
+          <tr>
+            <td><strong>2-Pin Male Header (EXT 5V Power Input)</strong></td>
+            <td>EXT 5V Power</td>
+            <td style="text-align:center;"><strong>1</strong></td>
+            <td><span class="badge-sm b-solder">Solder to PCB</span></td>
+            <td>Plugs into LAFVIN Breadboard PSU 5V &amp; GND via F-F Dupont wires (powers Servo &amp; Fan)</td>
+          </tr>
+          <tr>
+            <td><strong>ESP32-S3 DevKitC-1</strong></td>
+            <td>Shared MCU</td>
+            <td style="text-align:center;"><strong>1</strong></td>
+            <td><span class="badge-sm b-plug">Plug-In Only</span></td>
+            <td>Plugs into the two 1×22 female sockets; USB-C faces board bottom edge</td>
+          </tr>
+          <tr>
+            <td><strong>SG90 Micro Servo Motor</strong></td>
+            <td>F1 Door Lock Only</td>
+            <td style="text-align:center;"><strong>1</strong></td>
+            <td><span class="badge-sm b-plug">Plug-In Header</span></td>
+            <td>Orange = Signal (<span class="mono">GPIO 12</span>), Red = EXT 5V, Brown = GND (only 1 servo needed!)</td>
+          </tr>
+          <tr>
+            <td><strong>4×4 Membrane Switch Keypad Module</strong></td>
+            <td>F1 PIN Entry</td>
+            <td style="text-align:center;"><strong>1</strong></td>
+            <td><span class="badge-sm b-plug">8-Pin Male Header</span></td>
+            <td>Pins 1–4 = Rows R1–R4 (<span class="mono">GPIO 4–7</span>); Pins 5–8 = Cols C1–C4 (<span class="mono">GPIO 15–18</span>)</td>
+          </tr>
+          <tr>
+            <td><strong>DHT11 Temp/Humidity + Water Sensor</strong></td>
+            <td>F2 + F3 Sensors</td>
+            <td style="text-align:center;"><strong>2</strong></td>
+            <td><span class="badge-sm b-plug">3-Pin Sockets</span></td>
+            <td>Both powered by Top 3.3V bus; DHT11 → <span class="mono">GPIO 42</span>, Water → <span class="mono">GPIO 2</span> (ADC1)</td>
+          </tr>
+          <tr>
+            <td><strong>LDR Photoresistor + 10kΩ Resistor</strong></td>
+            <td>F2 Auto-Light</td>
+            <td style="text-align:center;"><strong>1 + 1</strong></td>
+            <td><span class="badge-sm b-solder">Solder to PCB</span></td>
+            <td>Voltage divider: <span class="mono">3.3V</span> → LDR → <span class="mono">GPIO 1</span> (ADC1) → 10kΩ → <span class="mono">GND</span></td>
+          </tr>
+          <tr>
+            <td><strong>PN2222A NPN + 1N4007 Diode + 220Ω + 3V Fan</strong></td>
+            <td>F2 Cooling Fan</td>
+            <td style="text-align:center;"><strong>1 Set</strong></td>
+            <td><span class="badge-sm b-solder">Driver On-Board</span></td>
+            <td>Flat face of PN2222A toward you: E=GND, B=220Ω→<span class="mono">GPIO 21</span>, C=Fan(-). Diode silver band → <span class="mono">EXT 5V</span>!</td>
+          </tr>
+          <tr>
+            <td><strong>Passive Buzzer + Tactile Push Button</strong></td>
+            <td>F1 + F3 Shared</td>
+            <td style="text-align:center;"><strong>1 + 1</strong></td>
+            <td><span class="badge-sm b-solder">Solder to PCB</span></td>
+            <td>Buzzer (+) → <span class="mono">GPIO 10</span> (LEDC ch 4); Button diagonal legs → <span class="mono">GPIO 14</span> &amp; <span class="mono">GND</span></td>
+          </tr>
+          <tr>
+            <td><strong>LEDs (Green, White, Blue, Red) + 4× 220Ω</strong></td>
+            <td>F1, F2 &amp; F3 Status</td>
+            <td style="text-align:center;"><strong>4 + 4</strong></td>
+            <td><span class="badge-sm b-solder">Solder to PCB</span></td>
+            <td>Long leg (+) → 220Ω → GPIO (<span class="mono">9, 41, 39, 38</span>); flat edge / short leg (-) → <span class="mono">GND</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- STEP-BY-STEP SOLDERING ORDER -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Safe Perfboard Soldering Order (Zero Mistakes Checklist)</div>
+          <div class="card-sub">Follow this exact sequence so nothing blocks your iron and your ESP32-S3 stays completely untouched by heat</div>
+        </div>
+      </div>
+      <div class="steps-grid">
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <h4>Tack Female Sockets First</h4>
+          <p>Insert both 1×22 female headers onto your ESP32-S3 pins, seat them into the wafer board, tack-solder 4 corners, <strong>remove the ESP32-S3</strong>, then solder all remaining 40 socket pins.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <h4>Lay Power &amp; GND Buses</h4>
+          <p>Run 3 bare solid-core rails on the bottom solder side: <strong>GND bus</strong> (common), <strong>EXT 5V bus</strong> (bottom-left for servos/fan), and <strong>3.3V bus</strong> (top for sensors). Test with a multimeter for zero shorts!</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <h4>Solder Low-to-Tall Parts</h4>
+          <p>Solder shortest components first so they stay flush: 5 resistors + 1N4007 diode (silver band to +5V!) → PN2222 transistor → Push Button → LEDs → Passive Buzzer → Plug-in headers &amp; 5V terminal.</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">4</div>
+          <h4>Continuity Check, Then Plug In</h4>
+          <p>Verify <strong>no continuity</strong> between <span class="mono">EXT 5V</span> and <span class="mono">3.3V</span>, and confirm <span class="mono">GND</span> reaches every header. Only after passing the multimeter check, plug in the ESP32-S3 and off-board modules!</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // EXACT 1:1 REPLICA OF HS-02 07CM*09CM PERFBOARD (24 COLS x 30 ROWS)
+    // ESP32-S3 MOUNTED HORIZONTALLY (ROTATED 90° CCW):
+    //   Top Socket    (ESP Right Header): Row 11, Cols 2..23 (Pin #1..#22)
+    //   Bottom Socket (ESP Left Header) : Row 20, Cols 2..23 (Pin #1..#22)
+    //   Antenna faces LEFT (Col 2) · Dual USB-C ports face RIGHT (Col 23)
+    // =========================================================================
+    const GRID_COLS = 24;
+    const GRID_ROWS = 30;
+    const P = 22;     // SVG px per 2.54 mm hole
+    const X0 = 86;    // SVG X center of Col 1
+    const Y0 = 62;    // SVG Y center of Row 01
+
+    const TOP_ROW = 11;       // Horizontal ESP32-S3 Top Socket (Old Right Header)
+    const BOT_ROW = 20;       // Horizontal ESP32-S3 Bottom Socket (Old Left Header, 9-pitch = 22.86mm)
+    const ESP_COL_START = 2;  // Pin #1 = Col 2 .. Pin #22 = Col 23!
+
+    let state = {
+      view: "top",         // Default to 2D Top showing exact 01..30 numbering!
+      filter: "all",
+      bottomView: false,
+      brownBoard: true,    // Exact HS-02 Phenolic Brown!
+      showEsp: true,
+      showTraces: true,
+      selectedId: null,
+      // 3D Camera & Animation State
+      yaw: -0.42,
+      pitch: 0.68,
+      zoom: 1.0,
+      autoSpin: false,
+      showLabels3d: true,
+      showWired3d: true,
+      espLift: 0
+    };
+
+    // Row 20 (Bottom Socket = ESP32-S3 Left Header, Col 2 = Pin #1 -> Col 23 = Pin #22)
+    const ESP_BOT_PINS = [
+      { n: 1,  lbl: "3V3",  feat: "pwr",  use: "Col 2 · 3.3V Logic Bus Output" },
+      { n: 2,  lbl: "3V3",  feat: "pwr",  use: "Col 3 · 3.3V Backup" },
+      { n: 3,  lbl: "RST",  feat: "none", use: "Col 4 · Unused" },
+      { n: 4,  lbl: "IO4",  feat: "f1",   use: "Col 5 · F1: 4×4 Keypad R1 (Pin 1)" },
+      { n: 5,  lbl: "IO5",  feat: "f1",   use: "Col 6 · F1: 4×4 Keypad R2 (Pin 2)" },
+      { n: 6,  lbl: "IO6",  feat: "f1",   use: "Col 7 · F1: 4×4 Keypad R3 (Pin 3)" },
+      { n: 7,  lbl: "IO7",  feat: "f1",   use: "Col 8 · F1: 4×4 Keypad R4 (Pin 4)" },
+      { n: 8,  lbl: "IO15", feat: "f1",   use: "Col 9 · F1: 4×4 Keypad C1 (Pin 5)" },
+      { n: 9,  lbl: "IO16", feat: "f1",   use: "Col 10 · F1: 4×4 Keypad C2 (Pin 6)" },
+      { n: 10, lbl: "IO17", feat: "f1",   use: "Col 11 · F1: 4×4 Keypad C3 (Pin 7)" },
+      { n: 11, lbl: "IO18", feat: "f1",   use: "Col 12 · F1: 4×4 Keypad C4 (Pin 8)" },
+      { n: 12, lbl: "IO8",  feat: "none", use: "Col 13 · Spare ADC1" },
+      { n: 13, lbl: "IO3",  feat: "none", use: "Col 14 · Avoid (Strapping)" },
+      { n: 14, lbl: "IO46", feat: "none", use: "Col 15 · Avoid (Strapping)" },
+      { n: 15, lbl: "IO9",  feat: "f1",   use: "Col 16 · F1: Green Door LED (+220Ω)" },
+      { n: 16, lbl: "IO10", feat: "f1",   use: "Col 17 · F1/F3: Shared Passive Buzzer" },
+      { n: 17, lbl: "IO11", feat: "none", use: "Col 18 · Spare GPIO" },
+      { n: 18, lbl: "IO12", feat: "f1",   use: "Col 19 · F1: SG90 Door Lock Servo" },
+      { n: 19, lbl: "IO13", feat: "none", use: "Col 20 · Spare GPIO" },
+      { n: 20, lbl: "IO14", feat: "f1",   use: "Col 21 · F1: Indoor Push Button (ISR)" },
+      { n: 21, lbl: "5V",   feat: "none", use: "Col 22 · Unused (Use EXT 5V Header)" },
+      { n: 22, lbl: "GND",  feat: "pwr",  use: "Col 23 · Common GND Bus" }
+    ];
+
+    // Row 11 (Top Socket = ESP32-S3 Right Header, Col 2 = Pin #1 -> Col 23 = Pin #22)
+    const ESP_TOP_PINS = [
+      { n: 1,  lbl: "GND",  feat: "pwr",  use: "Col 2 · Common GND Bus (Top)" },
+      { n: 2,  lbl: "TX",   feat: "none", use: "Col 3 · UART TX (Avoid)" },
+      { n: 3,  lbl: "RX",   feat: "none", use: "Col 4 · UART RX (Avoid)" },
+      { n: 4,  lbl: "IO1",  feat: "f2",   use: "Col 5 · F2: LDR Photoresistor + 10kΩ (ADC1)" },
+      { n: 5,  lbl: "IO2",  feat: "f3",   use: "Col 6 · F3: Water Level Sensor (ADC1)" },
+      { n: 6,  lbl: "IO42", feat: "f2",   use: "Col 7 · F2: 3-Pin DHT11 Temp/Humidity" },
+      { n: 7,  lbl: "IO41", feat: "f2",   use: "Col 8 · F2: White Room LED (+220Ω)" },
+      { n: 8,  lbl: "IO40", feat: "none", use: "Col 9 · Spare GPIO" },
+      { n: 9,  lbl: "IO39", feat: "f3",   use: "Col 10 · F3: Blue Water-Warning LED (+220Ω)" },
+      { n: 10, lbl: "IO38", feat: "f3",   use: "Col 11 · F1/F3: Red Flood/Alert LED (+220Ω)" },
+      { n: 11, lbl: "IO37", feat: "none", use: "Col 12 · PSRAM (Avoid)" },
+      { n: 12, lbl: "IO36", feat: "none", use: "Col 13 · PSRAM (Avoid)" },
+      { n: 13, lbl: "IO35", feat: "none", use: "Col 14 · PSRAM (Avoid)" },
+      { n: 14, lbl: "IO0",  feat: "none", use: "Col 15 · Boot Button (Avoid)" },
+      { n: 15, lbl: "IO45", feat: "none", use: "Col 16 · Strapping (Avoid)" },
+      { n: 16, lbl: "IO48", feat: "none", use: "Col 17 · Onboard RGB LED" },
+      { n: 17, lbl: "IO47", feat: "none", use: "Col 18 · Spare GPIO" },
+      { n: 18, lbl: "IO21", feat: "f2",   use: "Col 19 · F2: PN2222 Base (220Ω) → Fan" },
+      { n: 19, lbl: "IO20", feat: "none", use: "Col 20 · USB D+ (Avoid)" },
+      { n: 20, lbl: "IO19", feat: "none", use: "Col 21 · USB D- (Avoid)" },
+      { n: 21, lbl: "GND",  feat: "pwr",  use: "Col 22 · Common GND Bus" },
+      { n: 22, lbl: "GND",  feat: "pwr",  use: "Col 23 · Common GND Bus" }
+    ];
+
+    const COMPONENTS = [
+      {
+        id: "esp_sockets",
+        name: "2× 1×22 Horizontal Female Sockets (ESP32-S3 Mount)",
+        feature: "all",
+        tag: "Solderless Horizontal ESP32 Mount",
+        tagColor: "#3b82f6",
+        gpio: "Cols 2–23 (Rows 11 & 20 · 19 Active GPIOs)",
+        mount: "Solder 2× 1×22 Female Sockets Horizontally",
+        gridPos: "Top Socket: Row 11, Cols 2–23 · Bottom Socket: Row 20, Cols 2–23",
+        desc: "ESP32-S3 is rotated 90° horizontally across the middle of your HS-02 board! WROOM antenna faces Left (Col 2) and dual USB-C ports face Right (Col 23) for easy cable access, leaving 10 full rows above and 10 full rows below.",
+        tip: "Plug the ESP32 into both loose 1×22 female strips BEFORE soldering so the row spacing (Row 11 & Row 20, or Row 11 & 21 on wide clones) locks dead-straight. Tack 4 corners, unplug ESP32, then solder the rest!"
+      },
+      {
+        id: "pwr_term",
+        name: "External 5V DC Power Header (2-Pin Male Header)",
+        feature: "pwr",
+        tag: "External 5V Power Input",
+        tagColor: "#ef4444",
+        gpio: "EXT 5V + Common GND",
+        mount: "Solder 2-Pin Male Pin Header",
+        gridPos: "Row 27, Cols 22 (+5V) & 23 (GND)",
+        desc: "Simple 2-pin male header at the bottom-right corner where you plug in external 5V + GND Dupont wires from your 5V Power Bank or Breadboard PSU to power the SG90 Door Servo and 3V DC Fan.",
+        tip: "Col 22 = +5V (feeds Door Servo + runs up right edge Col 24 to Fan), Col 23 = GND (ties straight to Common GND Row 29)."
+      },
+      {
+        id: "hdr_keypad",
+        name: "4×4 Membrane Switch Keypad (8-Pin Male Header)",
+        feature: "f1",
+        tag: "Feature 1 · Door Lock PIN",
+        tagColor: "#f59e0b",
+        gpio: "GPIO 4,5,6,7 (R1–R4) & 15,16,17,18 (C1–C4)",
+        mount: "8-Pin Male Header (Plug-In Ribbon)",
+        gridPos: "Row 26, Cols 5–12 (8 straight traces down from Row 20!)",
+        desc: "100% pin-compatible with your existing include/pins.h and stage2_keypad.cpp! Eight straight vertical traces drop directly from ESP32 Row 20 Cols 5–12 to this 8-pin male header — just plug the 4×4 keypad ribbon straight on!",
+        tip: "Hold the 4×4 keypad face-up with ribbon at the bottom: Pin 1 (leftmost, R1) plugs into Col 5 (GPIO 4) through Pin 8 (rightmost, C4) into Col 12 (GPIO 18)."
+      },
+      {
+        id: "hdr_dht",
+        name: "3-Pin DHT11 Temp & Humidity Sensor Socket",
+        feature: "f2",
+        tag: "Feature 2 · Climate",
+        tagColor: "#38bdf8",
+        gpio: "GPIO 42 (Row 11, Col 7)",
+        mount: "3-Pin Female Header Socket",
+        gridPos: "Row 05, Cols 8 (DATA) · 9 (3.3V) · 10 (GND)",
+        desc: "3-pin DHT11 module with built-in pull-up resistor, wired to GPIO 42 in the top zone so both analog sensors (LDR on IO1 & Water on IO2) stay on ADC1!",
+        tip: "Check printed symbols on the 3-pin DHT11: '+' = 3.3V (never 5V!), 'S/DAT' = GPIO 42, '-' = GND."
+      },
+      {
+        id: "ldr_block",
+        name: "LDR Photoresistor + 10kΩ Voltage Divider",
+        feature: "f2",
+        tag: "Feature 2 · Auto-Lighting",
+        tagColor: "#38bdf8",
+        gpio: "GPIO 1 (Row 11, Col 5 · ADC1)",
+        mount: "On-Board Soldered",
+        gridPos: "LDR at Col 3 Row 05 · 10kΩ at Col 4 Rows 06–08",
+        desc: "Reads ambient room brightness on ADC1 (GPIO 1) reliably even while Wi-Fi is active. Triggers the White Room LED (GPIO 41) automatically when dark.",
+        tip: "3.3V (Row 03) → LDR → Midpoint (GPIO 1) → 10kΩ (Brown-Black-Orange-Gold) → GND (Row 02)."
+      },
+      {
+        id: "led_white",
+        name: "White Room Auto-Light LED + 220Ω Resistor",
+        feature: "f2",
+        tag: "Feature 2 · Auto-Lighting",
+        tagColor: "#38bdf8",
+        gpio: "GPIO 41 (Row 11, Col 8)",
+        mount: "On-Board Soldered (LED + 220Ω)",
+        gridPos: "Col 16 · 220Ω at Rows 07–09, White LED at Row 05",
+        desc: "Matches your actual soldered White Room LED on GPIO 41! Automatically switches ON when the LDR detects darkness (or via Haven. manual override).",
+        tip: "Long leg (+) → 220Ω resistor → GPIO 41; short leg / flat edge (-) → Top GND Row 02."
+      },
+      {
+        id: "buzzer",
+        name: "Shared Passive Buzzer (Chimes + Flood Siren)",
+        feature: "f1",
+        tag: "Feature 1 + 3 · Audio",
+        tagColor: "#f59e0b",
+        gpio: "GPIO 10 (Row 20, Col 17 · LEDC ch 4)",
+        mount: "On-Board Soldered",
+        gridPos: "Cols 13–14, Rows 23–24",
+        desc: "One passive buzzer handles BOTH Feature 1 keypad/unlock chimes and Feature 3 loud flood emergency sirens (setToneChannel(4) prevents any Servo conflict).",
+        tip: "Connect (+) leg to Row 20 Col 17 (GPIO 10) and (-) leg straight down to Bottom GND Row 29."
+      },
+      {
+        id: "led_green",
+        name: "Green Door Status LED + 220Ω Resistor",
+        feature: "f1",
+        tag: "Feature 1 · Door Lock",
+        tagColor: "#f59e0b",
+        gpio: "GPIO 9 (Row 20, Col 16)",
+        mount: "On-Board Soldered (LED + 220Ω)",
+        gridPos: "Col 16 · 220Ω at Rows 22–24, Green LED at Row 26",
+        desc: "Preserves Stage 1 verified pin GPIO 9. Glows bright Green when the front door lock is Unlocked; OFF when Locked.",
+        tip: "Straight vertical line on Col 16: ESP32 Row 20 → 220Ω (Rows 22–24) → Green LED (+) Row 26 → GND Row 29."
+      },
+      {
+        id: "hdr_servo_door",
+        name: "SG90 Door Lock Servo Header (Only 1 Servo!)",
+        feature: "f1",
+        tag: "Feature 1 · Door Lock",
+        tagColor: "#f59e0b",
+        gpio: "GPIO 12 (Row 20, Col 19)",
+        mount: "3-Pin Male Pin Header",
+        gridPos: "Row 27, Cols 18 (SIG) · 19 (EXT 5V) · 20 (GND)",
+        desc: "Preserves Stage 1 verified pin GPIO 12 (0° = Locked, 90° = Unlocked). Horizontal 3-pin header at the bottom edge so the SG90 ribbon cable exits cleanly.",
+        tip: "Exact SG90 order left-to-right: Col 18 = Orange (SIG→IO12), Col 19 = Red (EXT 5V), Col 20 = Brown (GND)."
+      },
+      {
+        id: "btn_door",
+        name: "Indoor Override Push Button (4-Pin Tactile)",
+        feature: "f1",
+        tag: "Feature 1 · Door Lock",
+        tagColor: "#f59e0b",
+        gpio: "GPIO 14 (Row 20, Col 21 · ISR)",
+        mount: "On-Board Soldered",
+        gridPos: "Cols 21–22, Rows 23–24",
+        desc: "Preserves Stage 1 verified pin GPIO 14 (INPUT_PULLUP + FALLING hardware interrupt with 200 ms debounce) right below Row 20 Col 21.",
+        tip: "Solder two DIAGONAL legs: Col 21 Row 23 → ESP32 Row 20 Col 21 (GPIO 14), opposite corner Col 22 Row 24 → GND."
+      },
+      {
+        id: "ldr_block",
+        name: "LDR Photoresistor + 10kΩ Voltage Divider",
+        feature: "f2",
+        tag: "Feature 2 · Light Sensor",
+        tagColor: "#38bdf8",
+        gpio: "GPIO 1 (Row 11, Col 5 · ADC1)",
+        mount: "On-Board Soldered",
+        gridPos: "LDR at Col 4 Row 05 · 10kΩ at Col 5 Rows 06–08",
+        desc: "Sits straight above Top Socket Col 5 (GPIO 1 / ADC1_CH0) for an ultra-short analog trace that reads ambient darkness cleanly while Wi-Fi is active.",
+        tip: "3.3V (Row 03) → LDR → Midpoint (Row 08 Col 5 → GPIO 1) → 10kΩ (Brown-Black-Orange-Gold) → GND (Row 02)."
+      },
+      {
+        id: "hdr_water",
+        name: "Water Level Detection Sensor Header",
+        feature: "f3",
+        tag: "Feature 3 · Flood Detector",
+        tagColor: "#f43f5e",
+        gpio: "GPIO 2 (Row 11, Col 6 · ADC1)",
+        mount: "3-Pin Female/Male Header",
+        gridPos: "Row 05, Cols 6 (SIG) · 7 (3.3V) · 8 (GND)",
+        desc: "Sits straight above Top Socket Col 6 (GPIO 2 / ADC1_CH1)! Horizontal 3-pin header lets the red water sensor probe exit cleanly off the top edge.",
+        tip: "Col 6 = S (Signal → Row 11 Col 6 IO2), Col 7 = + (3.3V Row 03), Col 8 = - (GND Row 02)."
+      },
+      {
+        id: "led_blue",
+        name: "Blue Water-Warning LED + 220Ω Resistor",
+        feature: "f3",
+        tag: "Feature 3 · Water Indicator",
+        tagColor: "#3b82f6",
+        gpio: "GPIO 39 (Row 11, Col 10)",
+        mount: "On-Board Soldered (LED + 220Ω)",
+        gridPos: "Col 10 · 220Ω at Rows 07–09, Blue LED at Row 05",
+        desc: "Sits right next to the Water Sensor Header in the top zone! Glows bright Blue when water reaches the WARNING threshold (no 2nd servo needed).",
+        tip: "Straight vertical line on Col 10: ESP32 Row 11 → 220Ω (Rows 09–07) → Blue LED (+) Row 05 → GND Row 02."
+      },
+      {
+        id: "led_red",
+        name: "Red Flood / Alert LED + 220Ω Resistor",
+        feature: "f3",
+        tag: "Feature 1 + 3 · Flood Alert",
+        tagColor: "#f43f5e",
+        gpio: "GPIO 38 (Row 11, Col 11)",
+        mount: "On-Board Soldered (LED + 220Ω)",
+        gridPos: "Col 12 · 220Ω at Rows 07–09, Red LED at Row 05",
+        desc: "Sits right beside the Blue Water LED! Flashes on critical FLOOD emergency and doubles as the 3-strike wrong-PIN security alert.",
+        tip: "ESP32 Row 11 Col 11 → 220Ω on Col 12 (Rows 09–07) → Red LED (+) Row 05 → GND Row 02."
+      },
+      {
+        id: "led_white",
+        name: "White Room Auto-Light LED + 220Ω Resistor",
+        feature: "f2",
+        tag: "Feature 2 · Auto-Lighting",
+        tagColor: "#38bdf8",
+        gpio: "GPIO 47 (Row 11, Col 18)",
+        mount: "On-Board Soldered (LED + 220Ω)",
+        gridPos: "Col 16 · 220Ω at Rows 07–09, White LED at Row 05",
+        desc: "Sits right next to the DC Fan Driver in the top-right climate zone! Turns ON automatically when the LDR detects darkness (or via Haven. app).",
+        tip: "ESP32 Row 11 Col 18 → 220Ω on Col 16 (Rows 09–07) → White LED (+) Row 05 → GND Row 02."
+      },
+      {
+        id: "fan_driver",
+        name: "DC Fan Driver Stage (PN2222 + 220Ω + 1N4007 + 2-Pin Header)",
+        feature: "f2",
+        tag: "Feature 2 · Cooling Fan",
+        tagColor: "#38bdf8",
+        gpio: "GPIO 21 (Row 11, Col 19)",
+        mount: "Driver Soldered · Fan Plug-In",
+        gridPos: "Cols 18–23, Rows 04–09 (2-Pin Fan Header at Row 04, Cols 21–22)",
+        desc: "Hardware-verified! Sits straight above Row 11 Col 19 (GPIO 21) in the top-right corner with its 2-pin fan header exiting cleanly off the top-right edge.",
+        tip: "PN2222 flat face toward you: E=GND (Row 02), B=220Ω→Row 11 Col 19 (GPIO 21), C=Fan(-). 1N4007 silver stripe MUST point to EXT 5V!"
+      }
+    ];
+
+    // 1-based [col, row] bottom copper jumper traces — ZERO signal wires crossing under ESP32!
+    const TRACES = [
+      // Power & GND Perimeter Buses (No bottom 3.3V needed anymore!)
+      { feat: "pwr", color: "#94a3b8", width: 3.4, pts: [[2,11],[2,2],[23,2],[23,11]] },                 // Top Common GND Bus (Row 02)
+      { feat: "pwr", color: "#94a3b8", width: 3.4, pts: [[23,20],[23,29],[13,29]] },                     // Bottom Common GND Bus (Row 29)
+      { feat: "pwr", color: "#94a3b8", width: 3.0, pts: [[23,11],[23,20]] },                             // Ties Top GND & Bottom GND together at Col 23
+      { feat: "pwr", color: "#fb923c", width: 2.8, pts: [[2,20],[1,20],[1,3],[7,3],[7,5]] },             // 3.3V Left Bus -> Top Row 03 (DHT11 + Water Sensor)
+      { feat: "pwr", color: "#ef4444", width: 3.4, pts: [[19,27],[22,27],[24,27],[24,4],[22,4]] },       // EXT 5V Right-Edge Bus -> Door Servo & Top-Right Fan+
+
+      // Feature 1: 8 STRAIGHT PARALLEL KEYPAD TRACES (Cols 5..12, Row 20 -> Row 26!)
+      { feat: "f1", color: "#f59e0b", width: 2.0, pts: [[5,20],[5,26]] },                                // Col 5:  IO4  -> Keypad R1
+      { feat: "f1", color: "#f59e0b", width: 2.0, pts: [[6,20],[6,26]] },                                // Col 6:  IO5  -> Keypad R2
+      { feat: "f1", color: "#f59e0b", width: 2.0, pts: [[7,20],[7,26]] },                                // Col 7:  IO6  -> Keypad R3
+      { feat: "f1", color: "#f59e0b", width: 2.0, pts: [[8,20],[8,26]] },                                // Col 8:  IO7  -> Keypad R4
+      { feat: "f1", color: "#f59e0b", width: 2.0, pts: [[9,20],[9,26]] },                                // Col 9:  IO15 -> Keypad C1
+      { feat: "f1", color: "#f59e0b", width: 2.0, pts: [[10,20],[10,26]] },                              // Col 10: IO16 -> Keypad C2
+      { feat: "f1", color: "#f59e0b", width: 2.0, pts: [[11,20],[11,26]] },                              // Col 11: IO17 -> Keypad C3
+      { feat: "f1", color: "#f59e0b", width: 2.0, pts: [[12,20],[12,26]] },                              // Col 12: IO18 -> Keypad C4
+      { feat: "f1", color: "#f59e0b", width: 2.4, pts: [[16,20],[16,22]] },                              // Col 16: IO9  -> Green LED 220Ω
+      { feat: "f1", color: "#f59e0b", width: 2.4, pts: [[17,20],[17,22],[14,22],[14,23]] },              // Col 17: IO10 -> Buzzer (+)
+      { feat: "f1", color: "#f59e0b", width: 2.4, pts: [[19,20],[19,22],[18,22],[18,27]] },              // Col 19: IO12 -> SG90 Door Servo SIG
+      { feat: "f1", color: "#f59e0b", width: 2.4, pts: [[21,20],[21,23]] },                              // Col 21: IO14 -> Door Push Button
+
+      // Feature 2 signals (Sky Blue — ALL Top Zone!)
+      { feat: "f2", color: "#38bdf8", width: 2.4, pts: [[5,11],[5,8],[4,8]] },                           // Col 5:  IO1  -> LDR + 10kΩ midpoint
+      { feat: "f2", color: "#38bdf8", width: 2.4, pts: [[7,11],[7,8],[8,8],[8,5]] },                     // Col 7:  IO42 -> DHT11 DATA
+      { feat: "f2", color: "#38bdf8", width: 2.4, pts: [[8,11],[8,10],[16,10],[16,9]] },                 // Col 8:  IO41 -> White Room LED 220Ω
+      { feat: "f2", color: "#38bdf8", width: 2.4, pts: [[19,11],[19,9]] },                               // Col 19: IO21 -> Fan 220Ω -> PN2222A Base
+
+      // Feature 3 signals (Top Zone, straight off Row 11!)
+      { feat: "f3", color: "#f43f5e", width: 2.4, pts: [[6,11],[6,9],[5,9],[5,5]] },                     // Col 6:  IO2  -> Water Sensor SIG
+      { feat: "f3", color: "#3b82f6", width: 2.4, pts: [[10,11],[10,9.5],[12,9.5],[12,9]] },             // Col 10: IO39 -> Blue Water LED 220Ω
+      { feat: "f3", color: "#f43f5e", width: 2.4, pts: [[11,11],[11,10],[14,10],[14,9]] }                // Col 11: IO38 -> Red Flood LED 220Ω
+    ];
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function gx(col) {
+      const c = state.bottomView ? (GRID_COLS + 1 - col) : col;
+      return X0 + (c - 1) * P;
+    }
+    function gy(row) { return Y0 + (row - 1) * P; }
+
+    function svgEl(tag, attrs = {}, parent = null) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      if (parent) parent.appendChild(el);
+      return el;
+    }
+
+    function matchesFilter(feat) {
+      if (state.filter === "all") return true;
+      if (feat === "all") return true;
+      return feat === state.filter;
+    }
+
+    // =========================================================================
+    // 2D EXACT HS-02 07CM*09CM PERFBOARD (HORIZONTAL ESP32-S3 EDITION!)
+    // =========================================================================
+    function renderBoard() {
+      const svg = document.getElementById("pcbSvg");
+      svg.innerHTML = "";
+
+      const gridW = (GRID_COLS - 1) * P;
+      const gridH = (GRID_ROWS - 1) * P;
+      const bx = X0 - 52, by = Y0 - 44;
+      const boardW = gridW + 104, boardH = gridH + 88;
+
+      const isBrown = state.brownBoard;
+      const fillMain = isBrown ? (state.bottomView ? "#925728" : "#8b4e20") : "#14532d";
+      const fillEdge = isBrown ? "#593010" : "#0b361c";
+      const padFill  = isBrown ? "#c88a42" : "#eab308";
+      const holeFill = isBrown ? "#1f1005" : "#071f11";
+
+      svgEl("rect", { x: bx, y: by, width: boardW, height: boardH, rx: 8, fill: fillMain, stroke: fillEdge, "stroke-width": 4 }, svg);
+
+      // 4 M3 Corner Mounting Holes
+      [[bx + 20, by + 20], [bx + boardW - 20, by + 20], [bx + 20, by + boardH - 20], [bx + boardW - 20, by + boardH - 20]].forEach(([cx, cy]) => {
+        svgEl("circle", { cx, cy, r: 8.5, fill: "#0b1120", stroke: state.bottomView ? "#c88a42" : "#cbd5e1", "stroke-width": 1.6 }, svg);
+      });
+
+      // 14 Oval Copper Edge-Connector Fingers on Bottom Solder Side (Photo 2!)
+      if (state.bottomView) {
+        for (let i = 0; i < 14; i++) {
+          const fx = bx + 54 + i * ((boardW - 108) / 13);
+          svgEl("rect", { x: fx - 7, y: by + 6, width: 14, height: 24, rx: 6, fill: "#b57b3a", opacity: "0.9" }, svg);
+          svgEl("rect", { x: fx - 7, y: by + boardH - 30, width: 14, height: 24, rx: 6, fill: "#b57b3a", opacity: "0.9" }, svg);
+        }
+      }
+
+      // White 5x5 Silkscreen Grid Boxes on Top Component Side (Photo 1!)
+      if (!state.bottomView) {
+        const gridG = svgEl("g", { stroke: "rgba(255,255,255,0.78)", "stroke-width": "1.35", fill: "none" }, svg);
+        const leftEdge = gx(1) - P / 2, rightEdge = gx(GRID_COLS) + P / 2;
+        const topEdge = gy(1) - P / 2, botEdge = gy(GRID_ROWS) + P / 2;
+        svgEl("rect", { x: leftEdge, y: topEdge, width: rightEdge - leftEdge, height: botEdge - topEdge }, gridG);
+        [5, 10, 15, 20, 25].forEach(r => svgEl("line", { x1: leftEdge, y1: gy(r) + P / 2, x2: rightEdge, y2: gy(r) + P / 2 }, gridG));
+        [5, 10, 15, 20].forEach(c => svgEl("line", { x1: gx(c) + P / 2, y1: topEdge, x2: gx(c) + P / 2, y2: botEdge }, gridG));
+      }
+
+      // Printed Row Numbers 01..30
+      for (let r = 1; r <= GRID_ROWS; r++) {
+        const numX = state.bottomView ? (gx(1) + P / 2 + 16) : (gx(1) - P / 2 - 14);
+        svgEl("text", {
+          x: numX, y: gy(r) + 3.5, "text-anchor": "middle",
+          fill: state.bottomView ? "rgba(42,20,6,0.78)" : "rgba(255,255,255,0.92)",
+          "font-size": "9.2", "font-weight": "700", "font-family": "Consolas, monospace"
+        }, svg).textContent = pad2(r);
+      }
+
+      // Helper Column Numbers 1..24 along top
+      for (let c = 1; c <= GRID_COLS; c++) {
+        if (c === 1 || c === 2 || c % 5 === 0 || c === 23 || c === 24) {
+          svgEl("text", {
+            x: gx(c), y: gy(1) - P / 2 - 7, "text-anchor": "middle",
+            fill: "rgba(255,255,255,0.68)", "font-size": "8.5", "font-weight": "700", "font-family": "Consolas, monospace"
+          }, svg).textContent = c;
+        }
+      }
+
+      // Vertical "HS-02 07CM*09CM" Silkscreen
+      const brandX = state.bottomView ? (bx + 20) : (bx + boardW - 18);
+      const brandY = by + boardH / 2;
+      svgEl("text", {
+        x: brandX, y: brandY, "text-anchor": "middle",
+        transform: `rotate(${state.bottomView ? 90 : -90}, ${brandX}, ${brandY})`,
+        fill: state.bottomView ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.9)",
+        "font-size": "13.5", "font-weight": "700", "letter-spacing": "2.2", "font-family": "Georgia, serif"
+      }, svg).textContent = state.bottomView ? "07CM*09CM" : "HS-02   07CM*09CM";
+
+      // 24 x 30 Holes / Copper Pads
+      const padGroup = svgEl("g", {}, svg);
+      for (let r = 1; r <= GRID_ROWS; r++) {
+        for (let c = 1; c <= GRID_COLS; c++) {
+          const x = gx(c), y = gy(r);
+          if (state.bottomView || !isBrown) {
+            svgEl("circle", { cx: x, cy: y, r: 4.5, fill: padFill }, padGroup);
+            svgEl("circle", { cx: x, cy: y, r: 2.0, fill: holeFill }, padGroup);
+          } else {
+            svgEl("circle", { cx: x, cy: y, r: 3.1, fill: "#b07b4f", opacity: "0.42" }, padGroup);
+            svgEl("circle", { cx: x, cy: y, r: 2.2, fill: holeFill }, padGroup);
+          }
+        }
+      }
+
+      // Jumper Traces
+      if (state.showTraces) {
+        const traceLayer = svgEl("g", {}, svg);
+        TRACES.forEach(tr => {
+          const d = tr.pts.map((pt, i) => `${i === 0 ? "M" : "L"} ${gx(pt[0])} ${gy(pt[1])}`).join(" ");
+          const active = matchesFilter(tr.feat);
+          svgEl("path", {
+            d, fill: "none", stroke: tr.color,
+            "stroke-width": state.bottomView ? tr.width + 1.1 : tr.width,
+            "stroke-linecap": "round", "stroke-linejoin": "round",
+            "stroke-dasharray": state.bottomView ? "none" : "5 3",
+            opacity: active ? (state.bottomView ? "0.95" : "0.78") : "0.14"
+          }, traceLayer);
+        });
+      }
+
+      function makeNode(id, feat) {
+        const g = svgEl("g", {
+          class: `comp-node ${matchesFilter(feat) ? "" : "dimmed"} ${state.selectedId === id ? "selected" : ""}`,
+          "data-id": id
+        }, svg);
+        g.addEventListener("click", () => selectComponent(id));
+        return g;
+      }
+
+      // =======================================================================
+      // 1. HORIZONTAL ESP32-S3 FEMALE SOCKETS (Row 11 & Row 20, Cols 2..23!)
+      // =======================================================================
+      const gEsp = makeNode("esp_sockets", "all");
+      const ty = gy(TOP_ROW), bySock = gy(BOT_ROW);
+      const xMin = Math.min(gx(2), gx(23)) - 9;
+      const sockW = 22 * P - 4;
+
+      [ty, bySock].forEach(sy => {
+        svgEl("rect", { x: xMin, y: sy - 7.5, width: sockW, height: 15, rx: 3, fill: "#111827", stroke: "#cbd5e1", "stroke-width": 1.3 }, gEsp);
+      });
+
+      ESP_TOP_PINS.forEach((pin, idx) => {
+        const px = gx(ESP_COL_START + idx);
+        const col = pin.feat === "f1" ? "#f59e0b" : pin.feat === "f2" ? "#38bdf8" : pin.feat === "f3" ? "#f43f5e" : pin.feat === "pwr" ? "#ef4444" : "#334155";
+        svgEl("rect", { x: px - 3.2, y: ty - 3.2, width: 6.4, height: 6.4, rx: 1, fill: col }, gEsp);
+        if (pin.feat !== "none") {
+          svgEl("text", {
+            x: px, y: ty - 11, "text-anchor": "middle",
+            fill: "#ffffff", "font-size": "7.2", "font-weight": "700", "font-family": "Consolas, monospace"
+          }, gEsp).textContent = pin.lbl;
+        }
+      });
+
+      ESP_BOT_PINS.forEach((pin, idx) => {
+        const px = gx(ESP_COL_START + idx);
+        const col = pin.feat === "f1" ? "#f59e0b" : pin.feat === "f2" ? "#38bdf8" : pin.feat === "f3" ? "#f43f5e" : pin.feat === "pwr" ? "#ef4444" : "#334155";
+        svgEl("rect", { x: px - 3.2, y: bySock - 3.2, width: 6.4, height: 6.4, rx: 1, fill: col }, gEsp);
+        if (pin.feat !== "none") {
+          svgEl("text", {
+            x: px, y: bySock + 17, "text-anchor": "middle",
+            fill: "#ffffff", "font-size": "7.2", "font-weight": "700", "font-family": "Consolas, monospace"
+          }, gEsp).textContent = pin.lbl;
+        }
+      });
+
+      // Horizontal ESP32-S3 Ghost Board (Antenna Left Col 2, Dual USB-C Right Col 23!)
+      if (state.showEsp && !state.bottomView) {
+        const espY = ty - 9;
+        const espH = (bySock - ty) + 18;
+        svgEl("rect", {
+          x: xMin - 4, y: espY, width: sockW + 10, height: espH, rx: 7,
+          fill: "rgba(15, 23, 42, 0.82)", stroke: "#60a5fa", "stroke-width": 1.8, "stroke-dasharray": "5 3"
+        }, gEsp);
+        // WROOM RF Shield on LEFT side
+        svgEl("rect", {
+          x: xMin + 14, y: espY + espH * 0.18, width: 82, height: espH * 0.64, rx: 4,
+          fill: "rgba(148, 163, 184, 0.28)", stroke: "#94a3b8", "stroke-width": 1.2
+        }, gEsp);
+        svgEl("text", { x: xMin + 55, y: espY + espH / 2 + 3, "text-anchor": "middle", fill: "#e2e8f0", "font-size": "9", "font-weight": "700" }, gEsp).textContent = "ESP32-S3";
+        svgEl("text", { x: xMin + sockW * 0.56, y: espY + espH / 2 - 10, "text-anchor": "middle", fill: "#93c5fd", "font-size": "12", "font-weight": "800" }, gEsp).textContent = "ESP32-S3 DevKitC-1 (HORIZONTAL)";
+        svgEl("text", { x: xMin + sockW * 0.56, y: espY + espH / 2 + 8, "text-anchor": "middle", fill: "#4ade80", "font-size": "9.2", "font-weight": "700" }, gEsp).textContent = "PLUGS INTO SOCKETS · ROWS 11 & 20";
+        svgEl("text", { x: xMin + sockW * 0.56, y: espY + espH / 2 + 23, "text-anchor": "middle", fill: "#cbd5e1", "font-size": "8.2" }, gEsp).textContent = "COLS 2–23 · DO NOT SOLDER ESP32";
+        // Dual USB-C Ports on RIGHT side
+        svgEl("rect", { x: xMin + sockW - 10, y: espY + 30, width: 18, height: 34, rx: 3, fill: "#cbd5e1", stroke: "#475569" }, gEsp);
+        svgEl("rect", { x: xMin + sockW - 10, y: espY + espH - 64, width: 18, height: 34, rx: 3, fill: "#cbd5e1", stroke: "#475569" }, gEsp);
+        svgEl("text", { x: xMin + sockW - 1, y: espY + 50, "text-anchor": "middle", fill: "#0f172a", "font-size": "6.8", "font-weight": "800" }, gEsp).textContent = "UART";
+        svgEl("text", { x: xMin + sockW - 1, y: espY + espH - 44, "text-anchor": "middle", fill: "#0f172a", "font-size": "6.8", "font-weight": "800" }, gEsp).textContent = "USB";
+      }
+
+      // =======================================================================
+      // TOP ZONE (ROWS 01..10): LDR, WATER, DHT11, BLUE/RED/WHITE LEDs, FAN DRIVER
+      // =======================================================================
+
+      // LDR + 10kΩ (Cols 3-4, Rows 05-08)
+      const gLdr = makeNode("ldr_block", "f2");
+      svgEl("rect", { x: Math.min(gx(3), gx(4)) - 8, y: gy(5) - 9, width: P + 16, height: P * 3 + 18, rx: 6, fill: "rgba(12, 74, 110, 0.55)", stroke: "#38bdf8", "stroke-width": 1.3 }, gLdr);
+      svgEl("circle", { cx: gx(3), cy: gy(5.5), r: 8.2, fill: "#b45309", stroke: "#fde68a", "stroke-width": 1.5 }, gLdr);
+      svgEl("rect", { x: gx(4) - 4.2, y: gy(6) - 2, width: 8.4, height: P * 2 + 4, rx: 3, fill: "#d6b88d", stroke: "#78350f" }, gLdr);
+      svgEl("text", { x: gx(3.5), y: gy(4) - 4, "text-anchor": "middle", fill: "#bae6fd", "font-size": "7.4", "font-weight": "700" }, gLdr).textContent = "LDR+10k";
+
+      // Water Level Sensor 3-Pin Horizontal Header (Row 05, Cols 5-7)
+      const gWat = makeNode("hdr_water", "f3");
+      svgEl("rect", { x: Math.min(gx(5), gx(7)) - 8, y: gy(5) - 8, width: P * 2 + 16, height: 16, rx: 3, fill: "#4c0519", stroke: "#f43f5e", "stroke-width": 1.5 }, gWat);
+      svgEl("circle", { cx: gx(5), cy: gy(5), r: 3.1, fill: "#f43f5e" }, gWat);
+      svgEl("circle", { cx: gx(6), cy: gy(5), r: 3.1, fill: "#fb923c" }, gWat);
+      svgEl("circle", { cx: gx(7), cy: gy(5), r: 3.1, fill: "#94a3b8" }, gWat);
+      svgEl("text", { x: gx(6), y: gy(4) - 4, "text-anchor": "middle", fill: "#fda4af", "font-size": "7.4", "font-weight": "700" }, gWat).textContent = "WATER";
+
+      // DHT11 3-Pin Horizontal Socket (Row 05, Cols 8-10)
+      const gDht = makeNode("hdr_dht", "f2");
+      svgEl("rect", { x: Math.min(gx(8), gx(10)) - 8, y: gy(5) - 8, width: P * 2 + 16, height: 16, rx: 3, fill: "#0c4a6e", stroke: "#38bdf8", "stroke-width": 1.5 }, gDht);
+      svgEl("circle", { cx: gx(8), cy: gy(5), r: 3.1, fill: "#38bdf8" }, gDht);
+      svgEl("circle", { cx: gx(9), cy: gy(5), r: 3.1, fill: "#fb923c" }, gDht);
+      svgEl("circle", { cx: gx(10), cy: gy(5), r: 3.1, fill: "#94a3b8" }, gDht);
+      svgEl("text", { x: gx(9), y: gy(4) - 4, "text-anchor": "middle", fill: "#bae6fd", "font-size": "7.4", "font-weight": "700" }, gDht).textContent = "DHT11";
+
+      // Vertical LEDs in Top Zone: Blue (Col 12), Red (Col 14), White (Col 16 -> IO41!)
+      [
+        { id: "led_blue",  feat: "f3", col: 12, fill: "#3b82f6", stroke: "#bfdbfe", txt: "BLUE",  txtCol: "#93c5fd" },
+        { id: "led_red",   feat: "f3", col: 14, fill: "#ef4444", stroke: "#fecaca", txt: "RED",   txtCol: "#fda4af" },
+        { id: "led_white", feat: "f2", col: 16, fill: "#f8fafc", stroke: "#38bdf8", txt: "WHT",   txtCol: "#e0f2fe" }
+      ].forEach(l => {
+        const gL = makeNode(l.id, l.feat);
+        svgEl("line", { x1: gx(l.col), y1: gy(5), x2: gx(l.col), y2: gy(9), stroke: "#cbd5e1", "stroke-width": 2 }, gL);
+        svgEl("rect", { x: gx(l.col) - 4.5, y: gy(7) - 3, width: 9, height: P * 2 + 6, rx: 3, fill: "#d6b88d", stroke: "#78350f" }, gL);
+        svgEl("circle", { cx: gx(l.col), cy: gy(5), r: 8.2, fill: l.fill, stroke: l.stroke, "stroke-width": 1.6 }, gL);
+        svgEl("text", { x: gx(l.col), y: gy(4) - 4, "text-anchor": "middle", fill: l.txtCol, "font-size": "7.5", "font-weight": "700" }, gL).textContent = l.txt;
+      });
+
+      // Top-Right DC Fan Driver Stage (Cols 18-23, Rows 04-09)
+      const gFan = makeNode("fan_driver", "f2");
+      const fanX = Math.min(gx(18), gx(23)) - 9;
+      svgEl("rect", { x: fanX, y: gy(4) - 9, width: P * 5 + 18, height: P * 5 + 18, rx: 7, fill: "rgba(15, 23, 42, 0.72)", stroke: "#38bdf8", "stroke-width": 1.5 }, gFan);
+      // 220Ω Base Resistor
+      svgEl("rect", { x: gx(19) - 4.5, y: gy(7) - 2, width: 9, height: P * 2 + 4, rx: 3, fill: "#d6b88d", stroke: "#78350f" }, gFan);
+      // PN2222 Transistor
+      svgEl("circle", { cx: gx(20.5), cy: gy(6.5), r: 8.8, fill: "#1e293b", stroke: "#e2e8f0", "stroke-width": 1.3 }, gFan);
+      svgEl("text", { x: gx(20.5), y: gy(6.5) + 2.5, "text-anchor": "middle", fill: "#fff", "font-size": "6.6", "font-weight": "700" }, gFan).textContent = "2222";
+      // 1N4007 Diode
+      const dx = Math.min(gx(21), gx(23));
+      svgEl("rect", { x: dx, y: gy(8) - 4.5, width: P * 2, height: 9, rx: 2, fill: "#020617", stroke: "#94a3b8" }, gFan);
+      svgEl("rect", { x: state.bottomView ? dx + 3 : dx + P * 2 - 7, y: gy(8) - 4.5, width: 4.5, height: 9, fill: "#e2e8f0" }, gFan);
+      // 2-Pin Fan Header (Row 04, Cols 21-22)
+      svgEl("rect", { x: Math.min(gx(21), gx(22)) - 8, y: gy(4) - 8, width: P + 16, height: 16, rx: 3, fill: "#0369a1", stroke: "#7dd3fc" }, gFan);
+      svgEl("circle", { cx: gx(21), cy: gy(4), r: 3.2, fill: "#38bdf8" }, gFan);
+      svgEl("circle", { cx: gx(22), cy: gy(4), r: 3.2, fill: "#ef4444" }, gFan);
+      svgEl("text", { x: fanX + (P*5 + 18)/2, y: gy(3) - 4, "text-anchor": "middle", fill: "#7dd3fc", "font-size": "7.8", "font-weight": "700" }, gFan).textContent = "FAN DRIVER";
+
+      // =======================================================================
+      // BOTTOM ZONE (ROWS 21..30): FEATURE 1 (4x4 KEYPAD, BUZZER, GRN, SG90, BTN) + 5V HDR
+      // =======================================================================
+
+      // 4x4 Membrane Switch Keypad 8-Pin Horizontal Male Header (Row 26, Cols 5-12)
+      const gKp = makeNode("hdr_keypad", "f1");
+      svgEl("rect", { x: Math.min(gx(5), gx(12)) - 9, y: gy(26) - 9, width: P * 7 + 18, height: 18, rx: 3, fill: "#0f172a", stroke: "#f59e0b", "stroke-width": 1.8 }, gKp);
+      for (let c = 5; c <= 12; c++) {
+        svgEl("circle", { cx: gx(c), cy: gy(26), r: 3.3, fill: c <= 8 ? "#f59e0b" : "#fbbf24" }, gKp);
+      }
+      svgEl("text", { x: gx(8.5), y: gy(27) + 13, "text-anchor": "middle", fill: "#fde68a", "font-size": "8", "font-weight": "700" }, gKp).textContent = "4×4 KEYPAD (8-PIN: R1–R4 · C1–C4)";
+
+      // Shared Passive Buzzer (Cols 13-14, Rows 23-24)
+      const gBuz = makeNode("buzzer", "f1");
+      svgEl("circle", { cx: gx(13.8), cy: gy(23.8), r: 14.5, fill: "#0f172a", stroke: "#f59e0b", "stroke-width": 1.8 }, gBuz);
+      svgEl("circle", { cx: gx(13.8), cy: gy(23.8), r: 4.5, fill: "#334155" }, gBuz);
+      svgEl("text", { x: gx(13.8), y: gy(25) + 11, "text-anchor": "middle", fill: "#fde68a", "font-size": "7.5", "font-weight": "700" }, gBuz).textContent = "BUZZER";
+
+      // Green Door LED + 220Ω (Col 16: R Rows 22-24, LED Row 26)
+      const gGrn = makeNode("led_green", "f1");
+      svgEl("line", { x1: gx(16), y1: gy(22), x2: gx(16), y2: gy(26), stroke: "#cbd5e1", "stroke-width": 2 }, gGrn);
+      svgEl("rect", { x: gx(16) - 4.5, y: gy(22) - 3, width: 9, height: P * 2 + 6, rx: 3, fill: "#d6b88d", stroke: "#78350f" }, gGrn);
+      svgEl("circle", { cx: gx(16), cy: gy(26), r: 8.2, fill: "#22c55e", stroke: "#bbf7d0", "stroke-width": 1.6 }, gGrn);
+      svgEl("text", { x: gx(16), y: gy(27) + 12, "text-anchor": "middle", fill: "#86efac", "font-size": "7.5", "font-weight": "700" }, gGrn).textContent = "GRN";
+
+      // SG90 Door Lock Servo 3-Pin Horizontal Header (Row 27, Cols 18-20)
+      const gSrvD = makeNode("hdr_servo_door", "f1");
+      svgEl("rect", { x: Math.min(gx(18), gx(20)) - 9, y: gy(27) - 9, width: P * 2 + 18, height: 18, rx: 3, fill: "#1e293b", stroke: "#f59e0b", "stroke-width": 1.6 }, gSrvD);
+      svgEl("circle", { cx: gx(18), cy: gy(27), r: 3.3, fill: "#f59e0b" }, gSrvD);
+      svgEl("circle", { cx: gx(19), cy: gy(27), r: 3.3, fill: "#ef4444" }, gSrvD);
+      svgEl("circle", { cx: gx(20), cy: gy(27), r: 3.3, fill: "#78350f" }, gSrvD);
+      svgEl("text", { x: gx(19), y: gy(28) + 12, "text-anchor": "middle", fill: "#fde68a", "font-size": "7.8", "font-weight": "700" }, gSrvD).textContent = "SG90 DOOR";
+
+      // Door Override Push Button (Cols 21-22, Rows 23-24)
+      const gBtn = makeNode("btn_door", "f1");
+      const bxBtn = Math.min(gx(21), gx(22)) - 5;
+      svgEl("rect", { x: bxBtn, y: gy(23) - 5, width: P + 10, height: P + 10, rx: 4, fill: "#334155", stroke: "#f59e0b", "stroke-width": 1.6 }, gBtn);
+      svgEl("circle", { cx: bxBtn + (P + 10)/2, cy: gy(23.5), r: 7.5, fill: "#0f172a", stroke: "#94a3b8" }, gBtn);
+      svgEl("text", { x: bxBtn + (P + 10)/2, y: gy(25) + 6, "text-anchor": "middle", fill: "#fde68a", "font-size": "7.5", "font-weight": "700" }, gBtn).textContent = "BTN";
+
+      // EXT 5V 2-Pin Horizontal Header (Row 27, Cols 22-23)
+      const gPwr = makeNode("pwr_term", "pwr");
+      svgEl("rect", { x: Math.min(gx(22), gx(23)) - 8, y: gy(27) - 9, width: P + 16, height: 18, rx: 3, fill: "#1e293b", stroke: "#ef4444", "stroke-width": 1.8 }, gPwr);
+      svgEl("circle", { cx: gx(22), cy: gy(27), r: 3.5, fill: "#ef4444" }, gPwr);
+      svgEl("circle", { cx: gx(23), cy: gy(27), r: 3.5, fill: "#94a3b8" }, gPwr);
+      svgEl("text", { x: gx(22.5), y: gy(28) + 12, "text-anchor": "middle", fill: "#fecaca", "font-size": "7.6", "font-weight": "700" }, gPwr).textContent = "5V HDR";
+    }
+
+    function selectComponent(id) {
+      state.selectedId = id;
+      const comp = COMPONENTS.find(c => c.id === id);
+      const panel = document.getElementById("inspectorPanel");
+      if (!comp) return;
+
+      panel.innerHTML = `
+        <div class="inspect-detail">
+          <span class="inspect-tag" style="background:${comp.tagColor}22; color:${comp.tagColor}; border:1px solid ${comp.tagColor}66;">${comp.tag}</span>
+          <h3>${comp.name}</h3>
+          <p style="font-size:12.2px; color:#cbd5e1; margin-top:4px;">${comp.desc}</p>
+          <div class="inspect-grid">
+            <div class="inspect-kv">
+              <div class="k">ESP32-S3 Pin</div>
+              <div class="v">${comp.gpio}</div>
+            </div>
+            <div class="inspect-kv">
+              <div class="k">Mounting</div>
+              <div class="v">${comp.mount}</div>
+            </div>
+            <div class="inspect-kv" style="grid-column: span 2;">
+              <div class="k">HS-02 Hole Position (Printed Rows 01–30, Cols 1–24)</div>
+              <div class="v">${comp.gridPos}</div>
+            </div>
+          </div>
+          <div class="solder-tip"><strong>Soldering / Polarity Note:</strong> ${comp.tip}</div>
+        </div>
+      `;
+      renderActiveView();
+    }
+
+    // =========================================================================
+    // 3D INTERACTIVE HS-02 07CM*09CM PERFBOARD (HORIZONTAL ESP32-S3 EDITION!)
+    // =========================================================================
+    const canvas3d = document.getElementById("pcb3dCanvas");
+    const ctx3d = canvas3d.getContext("2d");
+    let hitBoxes3d = [];
+
+    function wx(col) { return (col - 12.5) * 2.54; }
+    function wy(row) { return (row - 15.5) * 2.54; }
+
+    function hexToRgb(hex) {
+      const h = hex.replace("#", "");
+      const n = parseInt(h.length === 3 ? h.split("").map(c => c + c).join("") : h, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function shadeColor(hex, intensity, spec = 0) {
+      const [r, g, b] = hexToRgb(hex);
+      return `rgb(${Math.min(255, Math.max(0, Math.round(r * intensity + spec * 255)))},${Math.min(255, Math.max(0, Math.round(g * intensity + spec * 255)))},${Math.min(255, Math.max(0, Math.round(b * intensity + spec * 255)))})`;
+    }
+
+    function camTransform(x, y, z) {
+      const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+      const x1 = x * cy - y * sy, y1 = x * sy + y * cy, z1 = z;
+      const rx = Math.PI / 2 - state.pitch;
+      const cr = Math.cos(rx), sr = Math.sin(rx);
+      return { x: x1, y: y1 * cr - z1 * sr, z: y1 * sr + z1 * cr };
+    }
+
+    function normalTransform(nx, ny, nz) {
+      const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+      const x1 = nx * cy - ny * sy, y1 = nx * sy + ny * cy, z1 = nz;
+      const rx = Math.PI / 2 - state.pitch;
+      const cr = Math.cos(rx), sr = Math.sin(rx);
+      return { x: x1, y: y1 * cr - z1 * sr, z: y1 * sr + z1 * cr };
+    }
+
+    function project3d(pt, W, H) {
+      const camDist = 265;
+      const fov = Math.min(W, H) * 1.38 * state.zoom;
+      const persp = fov / Math.max(40, camDist - pt.z);
+      return { sx: W * 0.5 + pt.x * persp, sy: H * 0.51 + pt.y * persp, scale: persp };
+    }
+
+    function buildScene3D() {
+      const layers = { bottom: [], board: [], top: [] };
+      const labels3d = [];
+
+      function pushPoly(layer, pts, normal, color, opts = {}) {
+        layers[layer].push({
+          type: "poly", pts, normal, color,
+          feat: opts.feat || "all", compId: opts.compId || null,
+          stroke: opts.stroke || null, metal: opts.metal || 0,
+          emissive: opts.emissive || false, zBias: opts.zBias || 0
+        });
+      }
+      function pushLine(layer, pts, color, width, feat = "all", compId = null) {
+        layers[layer].push({ type: "line", pts, color, width, feat, compId, zBias: 0 });
+      }
+      function addBox(layer, cx, cy, zMin, w, d, h, color, opts = {}) {
+        const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2, z0 = zMin, z1 = zMin + h;
+        [
+          { p: [[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]], n: [0,0,1],  c: opts.topColor || color },
+          { p: [[x0,y1,z0],[x1,y1,z0],[x1,y0,z0],[x0,y0,z0]], n: [0,0,-1], c: opts.botColor || color },
+          { p: [[x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0]], n: [0,1,0],  c: opts.sideColor || color },
+          { p: [[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[x0,y0,z0]], n: [0,-1,0], c: opts.sideColor || color },
+          { p: [[x1,y1,z0],[x1,y1,z1],[x1,y0,z1],[x1,y0,z0]], n: [1,0,0],  c: opts.sideColor || color },
+          { p: [[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]], n: [-1,0,0], c: opts.sideColor || color }
+        ].forEach(f => pushPoly(layer, f.p, f.n, f.c, opts));
+      }
+      function addCylinder(layer, cx, cy, zMin, r, h, segs, color, opts = {}) {
+        const z0 = zMin, z1 = zMin + h, topRing = [], botRing = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          topRing.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z1]);
+          botRing.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r, z0]);
+        }
+        pushPoly(layer, topRing, [0, 0, 1], opts.topColor || color, opts);
+        pushPoly(layer, [...botRing].reverse(), [0, 0, -1], color, opts);
+        for (let i = 0; i < segs; i++) {
+          const j = (i + 1) % segs, midA = ((i + 0.5) / segs) * Math.PI * 2;
+          pushPoly(layer, [botRing[i], botRing[j], topRing[j], topRing[i]], [Math.cos(midA), Math.sin(midA), 0], color, opts);
+        }
+      }
+      function addHorizCylinder(layer, x0, x1, cy, cz, r, segs, color, opts = {}) {
+        const r0 = [], r1 = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          r0.push([x0, cy + Math.cos(a) * r, cz + Math.sin(a) * r]);
+          r1.push([x1, cy + Math.cos(a) * r, cz + Math.sin(a) * r]);
+        }
+        pushPoly(layer, [...r0].reverse(), [-1, 0, 0], color, opts);
+        pushPoly(layer, r1, [1, 0, 0], color, opts);
+        for (let i = 0; i < segs; i++) {
+          const j = (i + 1) % segs, midA = ((i + 0.5) / segs) * Math.PI * 2;
+          pushPoly(layer, [r0[i], r1[i], r1[j], r0[j]], [0, Math.cos(midA), Math.sin(midA)], color, opts);
+        }
+      }
+      function addVertYCylinder(layer, cx, y0, y1, cz, r, segs, color, opts = {}) {
+        const r0 = [], r1 = [];
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          r0.push([cx + Math.cos(a) * r, y0, cz + Math.sin(a) * r]);
+          r1.push([cx + Math.cos(a) * r, y1, cz + Math.sin(a) * r]);
+        }
+        pushPoly(layer, [...r0].reverse(), [0, -1, 0], color, opts);
+        pushPoly(layer, r1, [0, 1, 0], color, opts);
+        for (let i = 0; i < segs; i++) {
+          const j = (i + 1) % segs, midA = ((i + 0.5) / segs) * Math.PI * 2;
+          pushPoly(layer, [r0[i], r1[i], r1[j], r0[j]], [Math.cos(midA), 0, Math.sin(midA)], color, opts);
+        }
+      }
+      function addCable3D(layer, p0, ctrl, p1, color, width, feat, compId) {
+        const pts = [];
+        for (let i = 0; i <= 12; i++) {
+          const t = i / 12, mt = 1 - t;
+          pts.push([
+            mt * mt * p0[0] + 2 * mt * t * ctrl[0] + t * t * p1[0],
+            mt * mt * p0[1] + 2 * mt * t * ctrl[1] + t * t * p1[1],
+            mt * mt * p0[2] + 2 * mt * t * ctrl[2] + t * t * p1[2]
+          ]);
+        }
+        pushLine(layer, pts, color, width, feat, compId);
+      }
+      function addSG90Servo3D(cx, cy, zBase, feat, compId, hornAngleRad, labelText, labelCol) {
+        addBox("top", cx, cy, zBase + 13.5, 30.5, 11.8, 2.0, "#1d4ed8", { topColor: "#3b82f6", sideColor: "#1e40af", feat, compId });
+        addBox("top", cx, cy, zBase, 22.4, 11.8, 19.5, "#2563eb", { topColor: "#3b82f6", sideColor: "#1d4ed8", stroke: "rgba(147,197,253,0.35)", feat, compId });
+        addCylinder("top", cx - 4.8, cy, zBase + 19.5, 5.2, 3.6, 12, "#3b82f6", { topColor: "#60a5fa", feat, compId });
+        addCylinder("top", cx + 2.5, cy, zBase + 19.5, 2.4, 2.2, 10, "#2563eb", { feat, compId });
+        addCylinder("top", cx - 4.8, cy, zBase + 23.1, 2.1, 2.2, 10, "#f8fafc", { feat, compId });
+        const hx = (cx - 4.8) + Math.cos(hornAngleRad) * 6.5;
+        const hy = cy + Math.sin(hornAngleRad) * 6.5;
+        addBox("top", hx, hy, zBase + 24.4, Math.abs(Math.cos(hornAngleRad)) > 0.5 ? 14 : 4.2, Math.abs(Math.cos(hornAngleRad)) > 0.5 ? 4.2 : 14, 1.8, "#f8fafc", {
+          topColor: "#ffffff", sideColor: "#cbd5e1", stroke: "rgba(100,116,139,0.45)", feat, compId
+        });
+        addCylinder("top", cx - 4.8, cy, zBase + 24.4, 3.1, 2.2, 10, "#ffffff", { feat, compId });
+        labels3d.push({ x: cx, y: cy, z: zBase + 29.5, text: labelText, color: labelCol, feat });
+      }
+
+      // HS-02 70mm x 90mm x 1.6mm PERFBOARD SLAB
+      const pcbTop = state.brownBoard ? "#8f5122" : "#156336";
+      const pcbSide = state.brownBoard ? "#593010" : "#0b3b1f";
+      const pcbBot = state.brownBoard ? "#945a2a" : "#12522d";
+      addBox("board", 0, 0, -0.8, 70, 90, 1.6, pcbTop, { sideColor: pcbSide, botColor: pcbBot, stroke: "rgba(0,0,0,0.35)" });
+
+      const ZT = 0.8, ZB = -0.8;
+
+      // 1. TWO 1x22 HORIZONTAL FEMALE SOCKETS (Row 11 & Row 20, Cols 2..23)
+      const ty = wy(TOP_ROW), bySock = wy(BOT_ROW);
+      const espCenterX = (wx(2) + wx(23)) / 2;
+      const sockLen = 22 * 2.54;
+      const sockH = 8.4;
+
+      [ty, bySock].forEach(sy => {
+        addBox("top", espCenterX, sy, ZT, sockLen, 2.54, sockH, "#1e293b", {
+          topColor: "#0f172a", sideColor: "#172030", stroke: "rgba(148,163,184,0.22)", feat: "all", compId: "esp_sockets"
+        });
+        for (let i = 0; i < 22; i++) {
+          addBox("bottom", wx(2 + i), sy, ZB - 1.6, 0.7, 0.7, 1.6, "#cbd5e1", { metal: 0.45, feat: "all", compId: "esp_sockets" });
+        }
+      });
+
+      // 2. HORIZONTAL ESP32-S3 DEVKITC-1 (Antenna Left Col 2, USB-C Right Col 23!)
+      if (state.showEsp) {
+        const liftMm = state.espLift * 20;
+        const espZ = ZT + sockH + 0.6 + liftMm;
+        const espCenterY = (ty + bySock) / 2;
+        const espW = sockLen + 3.6;
+        const espD = Math.abs(bySock - ty) + 3.2;
+
+        [ty, bySock].forEach(sy => {
+          for (let i = 0; i < 22; i += 2) {
+            addBox("top", wx(2 + i), sy, espZ - 6.2, 0.65, 0.65, 6.2, "#e2e8f0", { metal: 0.65, feat: "all", compId: "esp_sockets", zBias: 2 });
+          }
+        });
+        addBox("top", espCenterX, espCenterY, espZ, espW, espD, 1.6, "#162135", {
+          topColor: "#1e293b", sideColor: "#0f172a", stroke: "rgba(96,165,250,0.45)", feat: "all", compId: "esp_sockets", zBias: 16
+        });
+        // WROOM RF Shield on LEFT side
+        addBox("top", wx(7.2), espCenterY, espZ + 1.6, 16.5, 17.5, 3.0, "#cbd5e1", {
+          topColor: "#f1f5f9", sideColor: "#94a3b8", metal: 0.8, stroke: "rgba(71,85,105,0.5)", feat: "all", compId: "esp_sockets", zBias: 36
+        });
+        // Antenna region on far LEFT
+        addBox("top", wx(3.0), espCenterY, espZ + 1.6, 5.2, 17.5, 0.5, "#0f172a", {
+          topColor: "#1e293b", stroke: "rgba(250,204,21,0.35)", feat: "all", compId: "esp_sockets", zBias: 34
+        });
+        // Dual USB-C Connectors on RIGHT side
+        addBox("top", wx(23.2), espCenterY - 5.4, espZ + 1.6, 6.4, 7.6, 3.0, "#cbd5e1", { topColor: "#f1f5f9", sideColor: "#94a3b8", metal: 0.75, feat: "all", compId: "esp_sockets", zBias: 36 });
+        addBox("top", wx(23.2), espCenterY + 5.4, espZ + 1.6, 6.4, 7.6, 3.0, "#cbd5e1", { topColor: "#f1f5f9", sideColor: "#94a3b8", metal: 0.75, feat: "all", compId: "esp_sockets", zBias: 36 });
+        // BOOT/RST + NeoPixel
+        addBox("top", wx(19.6), espCenterY - 6.8, espZ + 1.6, 2.6, 3.2, 1.4, "#e2e8f0", { feat: "all", compId: "esp_sockets", zBias: 36 });
+        addBox("top", wx(19.6), espCenterY + 6.8, espZ + 1.6, 2.6, 3.2, 1.4, "#e2e8f0", { feat: "all", compId: "esp_sockets", zBias: 36 });
+        addBox("top", wx(16.2), espCenterY, espZ + 1.6, 3.2, 3.2, 1.0, "#38bdf8", { emissive: true, feat: "all", compId: "esp_sockets", zBias: 36 });
+        labels3d.push({ x: wx(13.5), y: espCenterY, z: espZ + 5.5, text: liftMm > 2 ? "ESP32-S3 (UNPLUGGED)" : "ESP32-S3", color: "#93c5fd", feat: "all" });
+      }
+
+      // TOP ZONE COMPONENTS (Rows 04..09) — LDR+10k, Water Sensor, DHT11, Blue/Red/White LEDs, DC Fan Driver
+      // LDR + 10kΩ (Cols 3-4, Rows 05-08)
+      addBox("top", wx(3) - 0.8, wy(5.5), ZT, 0.4, 0.4, 5.2, "#cbd5e1", { feat: "f2", compId: "ldr_block" });
+      addBox("top", wx(3) + 0.8, wy(5.5), ZT, 0.4, 0.4, 5.2, "#cbd5e1", { feat: "f2", compId: "ldr_block" });
+      addCylinder("top", wx(3), wy(5.5), ZT + 5.0, 2.6, 1.6, 10, "#b45309", { topColor: "#f59e0b", feat: "f2", compId: "ldr_block" });
+      addVertYCylinder("top", wx(4), wy(6), wy(8), ZT + 1.4, 1.15, 8, "#d6b88d", { feat: "f2", compId: "ldr_block" });
+      labels3d.push({ x: wx(3.2), y: wy(5.5), z: ZT + 9.2, text: "LDR+10k", color: "#bae6fd", feat: "f2" });
+
+      // Water Level Sensor 3-Pin Horizontal Header (Row 05, Cols 5-7)
+      addBox("top", wx(6), wy(5), ZT, 7.6, 2.6, 2.6, "#881337", { feat: "f3", compId: "hdr_water" });
+      [5, 6, 7].forEach(c => addBox("top", wx(c), wy(5), ZT + 2.6, 0.7, 0.7, 6.2, "#facc15", { metal: 0.75, feat: "f3", compId: "hdr_water" }));
+      if (!state.showWired3d) labels3d.push({ x: wx(6), y: wy(5), z: ZT + 11.4, text: "WATER HDR", color: "#fda4af", feat: "f3" });
+
+      // DHT11 (Row 05, Cols 8-10)
+      addBox("top", wx(9), wy(5), ZT, 7.6, 2.6, 6.0, "#111827", { feat: "f2", compId: "hdr_dht" });
+      addBox("top", wx(9), wy(5), ZT + 6.2, 11.6, 5.4, 14.2, "#0ea5e9", { topColor: "#38bdf8", sideColor: "#0284c7", stroke: "rgba(186,230,253,0.4)", feat: "f2", compId: "hdr_dht" });
+      labels3d.push({ x: wx(9), y: wy(5), z: ZT + 22.8, text: "DHT11", color: "#bae6fd", feat: "f2" });
+
+      // Top LEDs (Blue Col 12, Red Col 14, White Col 16) + Bottom LED (Green Col 16)
+      [
+        { id: "led_blue",  feat: "f3", col: 12, row: 5,  rY0: 7,  rY1: 9,  color: "#3b82f6", top: "#93c5fd" },
+        { id: "led_red",   feat: "f3", col: 14, row: 5,  rY0: 7,  rY1: 9,  color: "#ef4444", top: "#fca5a5" },
+        { id: "led_white", feat: "f2", col: 16, row: 5,  rY0: 7,  rY1: 9,  color: "#f8fafc", top: "#ffffff" },
+        { id: "led_green", feat: "f1", col: 16, row: 26, rY0: 22, rY1: 24, color: "#22c55e", top: "#86efac" }
+      ].forEach(l => {
+        addBox("top", wx(l.col) - 0.8, wy(l.row), ZT, 0.45, 0.45, 3.0, "#cbd5e1", { metal: 0.6, feat: l.feat, compId: l.id });
+        addBox("top", wx(l.col) + 0.8, wy(l.row), ZT, 0.45, 0.45, 3.0, "#cbd5e1", { metal: 0.6, feat: l.feat, compId: l.id });
+        addCylinder("top", wx(l.col), wy(l.row), ZT + 2.8, 2.5, 5.8, 10, l.color, { topColor: l.top, metal: 0.35, emissive: true, feat: l.feat, compId: l.id });
+        addVertYCylinder("top", wx(l.col), wy(l.rY0), wy(l.rY1), ZT + 1.4, 1.15, 8, "#d6b88d", { feat: l.feat, compId: l.id });
+        addVertYCylinder("top", wx(l.col), wy(l.rY0 + 0.5), wy(l.rY0 + 0.9), ZT + 1.4, 1.22, 8, "#dc2626", { feat: l.feat, compId: l.id });
+      });
+      labels3d.push({ x: wx(13), y: wy(5), z: ZT + 11.4, text: "WATER LEDs", color: "#93c5fd", feat: "f3" });
+      labels3d.push({ x: wx(16), y: wy(5), z: ZT + 11.4, text: "ROOM LED", color: "#f8fafc", feat: "f2" });
+
+      // Top-Right DC Fan Driver (Cols 19-23, Rows 04-09)
+      addVertYCylinder("top", wx(19), wy(7), wy(9), ZT + 1.4, 1.1, 8, "#d6b88d", { feat: "f2", compId: "fan_driver" });
+      [-1.0, 0, 1.0].forEach(dx => addBox("top", wx(20.5) + dx, wy(6.5), ZT, 0.4, 0.4, 3.2, "#cbd5e1", { feat: "f2", compId: "fan_driver" }));
+      addCylinder("top", wx(20.5), wy(6.5), ZT + 3.0, 2.2, 4.6, 8, "#0f172a", { topColor: "#334155", feat: "f2", compId: "fan_driver" });
+      addHorizCylinder("top", wx(21), wx(23), wy(8), ZT + 1.5, 1.35, 8, "#090d16", { feat: "f2", compId: "fan_driver" });
+      addHorizCylinder("top", wx(22.5), wx(22.95), wy(8), ZT + 1.5, 1.42, 8, "#e2e8f0", { metal: 0.7, feat: "f2", compId: "fan_driver" });
+      addBox("top", wx(21.5), wy(4), ZT, 5.6, 2.8, 5.2, "#0369a1", { feat: "f2", compId: "fan_driver" });
+      addBox("top", wx(21), wy(4), ZT + 5.2, 0.7, 0.7, 4.0, "#facc15", { metal: 0.7, feat: "f2", compId: "fan_driver" });
+      addBox("top", wx(22), wy(4), ZT + 5.2, 0.7, 0.7, 4.0, "#facc15", { metal: 0.7, feat: "f2", compId: "fan_driver" });
+      labels3d.push({ x: wx(21), y: wy(6.5), z: ZT + 11.4, text: "FAN DRIVER", color: "#7dd3fc", feat: "f2" });
+
+      // BOTTOM ZONE COMPONENTS (Rows 22..27) — 4x4 Keypad 8-Pin Header, Buzzer, Green LED, SG90, BTN, 5V HDR
+      // 4x4 Membrane Switch Keypad 8-Pin Horizontal Male Header (Row 26, Cols 5-12)
+      addBox("top", wx(8.5), wy(26), ZT, 20.4, 2.6, 2.6, "#111827", { stroke: "rgba(245,158,11,0.5)", feat: "f1", compId: "hdr_keypad" });
+      for (let c = 5; c <= 12; c++) {
+        addBox("top", wx(c), wy(26), ZT + 2.6, 0.7, 0.7, 6.2, "#facc15", { metal: 0.75, feat: "f1", compId: "hdr_keypad" });
+      }
+      if (!state.showWired3d) labels3d.push({ x: wx(8.5), y: wy(26), z: ZT + 11.4, text: "4×4 KEYPAD HDR", color: "#fde68a", feat: "f1" });
+
+      // Shared Passive Buzzer (Cols 13-14, Rows 23-24)
+      addCylinder("top", wx(13.8), wy(23.8), ZT, 5.4, 9.2, 14, "#111827", { topColor: "#1e293b", stroke: "rgba(148,163,184,0.22)", feat: "f1", compId: "buzzer" });
+      addCylinder("top", wx(13.8), wy(23.8), ZT + 9.2, 1.7, 0.3, 10, "#475569", { feat: "f1", compId: "buzzer" });
+      labels3d.push({ x: wx(13.8), y: wy(23.8), z: ZT + 12.2, text: "BUZZER", color: "#fde68a", feat: "f1" });
+
+      // SG90 Door Servo 3-Pin Horizontal Header (Row 27, Cols 18-20)
+      addBox("top", wx(19), wy(27), ZT, 7.6, 2.5, 2.6, "#111827", { feat: "f1", compId: "hdr_servo_door" });
+      [18, 19, 20].forEach(c => addBox("top", wx(c), wy(27), ZT + 2.6, 0.7, 0.7, 6.2, "#facc15", { metal: 0.75, feat: "f1", compId: "hdr_servo_door" }));
+      if (!state.showWired3d) labels3d.push({ x: wx(19), y: wy(27), z: ZT + 11.4, text: "SG90 DOOR", color: "#fde68a", feat: "f1" });
+
+      // Door Push Button (Cols 21-22, Rows 23-24)
+      addBox("top", wx(21.5), wy(23.5), ZT, 6.0, 6.0, 3.6, "#cbd5e1", { topColor: "#94a3b8", sideColor: "#64748b", metal: 0.45, feat: "f1", compId: "btn_door" });
+      addCylinder("top", wx(21.5), wy(23.5), ZT + 3.6, 1.9, 2.4, 10, "#0f172a", { topColor: "#334155", feat: "f1", compId: "btn_door" });
+      labels3d.push({ x: wx(21.5), y: wy(23.5), z: ZT + 8.6, text: "BTN", color: "#fde68a", feat: "f1" });
+
+      // EXT 5V 2-Pin Male Header (Row 27, Cols 22-23)
+      addBox("top", wx(22.5), wy(27), ZT, 5.4, 2.6, 2.6, "#111827", { stroke: "rgba(239,68,68,0.5)", feat: "pwr", compId: "pwr_term" });
+      [22, 23].forEach(c => addBox("top", wx(c), wy(27), ZT + 2.6, 0.7, 0.7, 6.2, "#facc15", { metal: 0.75, feat: "pwr", compId: "pwr_term" }));
+      if (!state.showWired3d) labels3d.push({ x: wx(22.5), y: wy(27), z: ZT + 11.4, text: "5V HDR", color: "#fca5a5", feat: "pwr" });
+
+      // OFF-BOARD WIRED MODULES PLUGGED INTO HEADERS
+      if (state.showWired3d) {
+        // 0. 4x4 MEMBRANE SWITCH KEYPAD MODULE (Plugged into 8-Pin Header Row 26, Cols 5-12)
+        const kpX = -26, kpY = 72;
+        addBox("top", wx(8.5), wy(26), ZT + 4.2, 20.8, 3.0, 7.6, "#0f172a", { topColor: "#1e293b", stroke: "rgba(245,158,11,0.55)", feat: "f1", compId: "hdr_keypad" });
+        // 8-wire flat ribbon cable curving from 8-pin plug out to the 4x4 membrane keypad
+        for (let i = 0; i < 8; i++) {
+          const c = 5 + i;
+          const kx = kpX - 7.5 + i * 2.15;
+          const wireCol = i < 4 ? "#f59e0b" : "#cbd5e1";
+          addCable3D("top", [wx(c), wy(26), ZT + 11.4], [wx(c) - 6, 48, ZT + 16], [kx, kpY - 19, 1.4], wireCol, 1.6, "f1", "hdr_keypad");
+        }
+        // Thin flat 4x4 Membrane Keypad body (36 x 38 x 1.4 mm)
+        addBox("top", kpX, kpY, -0.2, 36, 38, 1.4, "#1e293b", { topColor: "#0f172a", sideColor: "#334155", stroke: "rgba(148,163,184,0.45)", feat: "f1", compId: "hdr_keypad" });
+        // 16 Tactile Membrane Keys (4x4 grid: Blue numbers, Red A-D/*/#)
+        for (let kr = 0; kr < 4; kr++) {
+          for (let kc = 0; kc < 4; kc++) {
+            const keyCol = (kc === 3 || (kr === 3 && kc !== 1)) ? "#dc2626" : "#2563eb";
+            const keyTop = (kc === 3 || (kr === 3 && kc !== 1)) ? "#ef4444" : "#3b82f6";
+            addBox("top", kpX - 11.4 + kc * 7.6, kpY - 11.4 + kr * 7.6, 1.25, 5.8, 5.8, 0.7, keyCol, { topColor: keyTop, feat: "f1", compId: "hdr_keypad" });
+          }
+        }
+        labels3d.push({ x: kpX, y: kpY, z: 7.5, text: "4×4 MEMBRANE KEYPAD", color: "#fde68a", feat: "f1" });
+
+        // A. SG90 DOOR LOCK SERVO (Off Bottom Edge)
+        const sdX = 18, sdY = 66;
+        addBox("top", wx(19), wy(27), ZT + 4.2, 8.0, 2.9, 7.6, "#0f172a", { topColor: "#1e293b", stroke: "rgba(245,158,11,0.5)", feat: "f1", compId: "hdr_servo_door" });
+        [{ c: 18, col: "#f59e0b", dx: -1.4 }, { c: 19, col: "#ef4444", dx: 0 }, { c: 20, col: "#92400e", dx: 1.4 }].forEach(w => {
+          addCable3D("top", [wx(w.c), wy(27), ZT + 11.6], [wx(w.c) - 3, 47, ZT + 19], [sdX + w.dx, sdY - 5.8, 4.5], w.col, 2.3, "f1", "hdr_servo_door");
+        });
+        addSG90Servo3D(sdX, sdY, -0.5, "f1", "hdr_servo_door", 0, "SG90 DOOR LOCK", "#fde68a");
+
+        // B. WATER LEVEL SENSOR PROBE (Off Top-Left Edge — Plugged into Cols 5-7)
+        const wtX = -20, wtY = -62;
+        addBox("top", wx(6), wy(5), ZT + 4.2, 8.0, 2.9, 7.6, "#0f172a", { topColor: "#1e293b", stroke: "rgba(244,63,94,0.5)", feat: "f3", compId: "hdr_water" });
+        [{ c: 5, col: "#f43f5e", dx: -2.2 }, { c: 6, col: "#fb923c", dx: 0 }, { c: 7, col: "#64748b", dx: 2.2 }].forEach(w => {
+          addCable3D("top", [wx(w.c), wy(5), ZT + 11.6], [wx(w.c) - 2, -45, ZT + 18], [wtX + w.dx, wtY + 8.5, 2.4], w.col, 2.2, "f3", "hdr_water");
+        });
+        addBox("top", wtX, wtY - 3, -0.2, 15, 24, 1.8, "#b91c1c", { topColor: "#dc2626", sideColor: "#7f1d1d", stroke: "rgba(254,202,202,0.4)", feat: "f3", compId: "hdr_water" });
+        addBox("top", wtX, wtY + 7.5, 1.6, 7.2, 2.5, 2.4, "#0f172a", { feat: "f3", compId: "hdr_water" });
+        for (let k = -5; k <= 5; k += 2.0) {
+          addBox("top", wtX + k, wtY - 5.2, 1.65, 0.85, 15.5, 0.25, "#facc15", { metal: 0.75, feat: "f3", compId: "hdr_water" });
+        }
+        labels3d.push({ x: wtX, y: wtY - 3, z: 7.5, text: "WATER SENSOR", color: "#fda4af", feat: "f3" });
+
+        // C. 3V DC COOLING MOTOR + 3-BLADE FAN (Off Top-Right Edge)
+        const fnX = 34, fnY = -62;
+        addBox("top", wx(21.5), wy(4), ZT + 5.8, 5.8, 3.0, 5.2, "#0f172a", { topColor: "#1e293b", stroke: "rgba(56,189,248,0.5)", feat: "f2", compId: "fan_driver" });
+        addCable3D("top", [wx(21), wy(4), ZT + 10.8], [wx(21) + 4, -46, ZT + 17], [fnX - 9, fnY + 2, 7.5], "#38bdf8", 2.3, "f2", "fan_driver");
+        addCable3D("top", [wx(22), wy(4), ZT + 10.8], [wx(22) + 6, -46, ZT + 18], [fnX - 9, fnY - 2, 7.5], "#ef4444", 2.3, "f2", "fan_driver");
+        addBox("top", fnX - 2, fnY, -0.5, 12, 11, 3.0, "#1e293b", { feat: "f2", compId: "fan_driver" });
+        addHorizCylinder("top", fnX - 9.5, fnX + 6.5, fnY, 8.0, 6.2, 12, "#cbd5e1", { metal: 0.75, stroke: "rgba(71,85,105,0.35)", feat: "f2", compId: "fan_driver" });
+        addHorizCylinder("top", fnX - 11.2, fnX - 9.4, fnY, 8.0, 6.0, 12, "#e2e8f0", { feat: "f2", compId: "fan_driver" });
+        addHorizCylinder("top", fnX + 6.5, fnX + 10.8, fnY, 8.0, 1.3, 8, "#f8fafc", { metal: 0.8, feat: "f2", compId: "fan_driver" });
+        addHorizCylinder("top", fnX + 9.2, fnX + 13.0, fnY, 8.0, 3.6, 10, "#38bdf8", { feat: "f2", compId: "fan_driver" });
+        addBox("top", fnX + 11.2, fnY, 15.5, 1.4, 4.4, 11.5, "#38bdf8", { topColor: "#7dd3fc", stroke: "rgba(186,230,253,0.45)", feat: "f2", compId: "fan_driver" });
+        addBox("top", fnX + 11.2, fnY - 8.5, 4.0, 1.4, 11.5, 4.4, "#0ea5e9", { topColor: "#7dd3fc", stroke: "rgba(186,230,253,0.45)", feat: "f2", compId: "fan_driver" });
+        addBox("top", fnX + 11.2, fnY + 8.5, 4.0, 1.4, 11.5, 4.4, "#0284c7", { topColor: "#7dd3fc", stroke: "rgba(186,230,253,0.45)", feat: "f2", compId: "fan_driver" });
+        labels3d.push({ x: fnX + 1, y: fnY, z: 24.5, text: "3V DC FAN", color: "#bae6fd", feat: "f2" });
+
+        // D. 5V POWER SOURCE (Off Bottom-Right Edge)
+        const btX = 54, btY = 48;
+        addBox("top", wx(22.5), wy(27), ZT + 4.2, 5.8, 2.9, 7.6, "#0f172a", { topColor: "#1e293b", stroke: "rgba(239,68,68,0.55)", feat: "pwr", compId: "pwr_term" });
+        addCable3D("top", [wx(22), wy(27), ZT + 11.6], [38, 42, ZT + 17], [btX - 9, btY - 2.2, 6.0], "#ef4444", 2.5, "pwr", "pwr_term");
+        addCable3D("top", [wx(23), wy(27), ZT + 11.6], [40, 44, ZT + 15], [btX - 9, btY + 2.2, 6.0], "#475569", 2.5, "pwr", "pwr_term");
+        addBox("top", btX + 4, btY, -0.5, 24, 14, 11.5, "#1e293b", { topColor: "#334155", sideColor: "#0f172a", stroke: "rgba(239,68,68,0.45)", feat: "pwr", compId: "pwr_term" });
+        addBox("top", btX - 5.5, btY, -0.5, 6.5, 14, 11.5, "#b45309", { topColor: "#d97706", sideColor: "#92400e", feat: "pwr", compId: "pwr_term" });
+        addBox("top", btX + 12, btY - 3, 11.0, 2.2, 2.2, 1.0, "#22c55e", { emissive: true, feat: "pwr", compId: "pwr_term" });
+        labels3d.push({ x: btX + 2, y: btY, z: 15.5, text: "5V POWER SOURCE", color: "#fca5a5", feat: "pwr" });
+      }
+
+      if (state.showTraces) {
+        TRACES.forEach(tr => pushLine("bottom", tr.pts.map(([c, r]) => [wx(c), wy(r), ZB - 0.55]), tr.color, tr.width * 0.9, tr.feat, null));
+      }
+
+      return { layers, labels3d };
+    }
+
+    function render3D() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas3d.getBoundingClientRect();
+      const W = Math.max(320, Math.round(rect.width || 820));
+      const H = Math.max(360, Math.round(rect.height || 580));
+      if (canvas3d.width !== W * dpr || canvas3d.height !== H * dpr) {
+        canvas3d.width = W * dpr; canvas3d.height = H * dpr;
+      }
+      ctx3d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx3d.clearRect(0, 0, W, H);
+
+      const grad = ctx3d.createRadialGradient(W * 0.5, H * 0.54, 20, W * 0.5, H * 0.54, W * 0.44);
+      grad.addColorStop(0, "rgba(245, 158, 11, 0.08)");
+      grad.addColorStop(1, "rgba(9, 15, 29, 0)");
+      ctx3d.fillStyle = grad; ctx3d.fillRect(0, 0, W, H);
+
+      const { layers, labels3d } = buildScene3D();
+      hitBoxes3d = [];
+
+      const topNormCam = normalTransform(0, 0, 1);
+      const viewingTop = topNormCam.z >= 0;
+      const drawOrder = viewingTop ? ["bottom", "board", "top"] : ["top", "board", "bottom"];
+      const L1 = { x: -0.42, y: -0.55, z: 0.72 }, L2 = { x: 0.55, y: 0.25, z: 0.45 };
+
+      function drawLayer(layerName) {
+        const items = layers[layerName];
+        const renderList = [];
+        for (const item of items) {
+          const alpha = matchesFilter(item.feat) ? 1.0 : 0.14;
+          if (item.type === "poly") {
+            const camPts = item.pts.map(([x, y, z]) => camTransform(x, y, z));
+            const nCam = normalTransform(item.normal[0], item.normal[1], item.normal[2]);
+            let cx = 0, cy = 0, cz = 0;
+            for (const p of camPts) { cx += p.x; cy += p.y; cz += p.z; }
+            const inv = 1 / camPts.length; cx *= inv; cy *= inv; cz *= inv;
+            if (nCam.x * (-cx) + nCam.y * (-cy) + nCam.z * (265 - cz) <= 0) continue;
+
+            const proj = camPts.map(p => project3d(p, W, H));
+            const d1 = Math.max(0, nCam.x * L1.x + nCam.y * L1.y + nCam.z * L1.z);
+            const d2 = Math.max(0, nCam.x * L2.x + nCam.y * L2.y + nCam.z * L2.z);
+            const intensity = item.emissive ? (0.85 + d1 * 0.25) : (0.36 + d1 * 0.60 + d2 * 0.20);
+            let spec = 0;
+            if (item.metal > 0) {
+              const hx = L1.x, hy = L1.y, hz = L1.z + 1, hl = Math.hypot(hx, hy, hz);
+              spec = Math.pow(Math.max(0, (nCam.x * hx + nCam.y * hy + nCam.z * hz) / hl), 14) * item.metal * 0.55;
+            }
+            renderList.push({
+              kind: "poly", depth: cz + (viewingTop ? item.zBias : -item.zBias),
+              proj, fill: shadeColor(item.color, intensity, spec), stroke: item.stroke, alpha, compId: item.compId
+            });
+          } else if (item.type === "line") {
+            const camPts = item.pts.map(([x, y, z]) => camTransform(x, y, z));
+            const avgZ = camPts.reduce((s, p) => s + p.z, 0) / camPts.length;
+            renderList.push({ kind: "line", depth: avgZ + 0.5, proj: camPts.map(p => project3d(p, W, H)), color: item.color, width: item.width, alpha });
+          }
+        }
+        renderList.sort((a, b) => a.depth - b.depth);
+        for (const r of renderList) {
+          ctx3d.save(); ctx3d.globalAlpha = r.alpha;
+          if (r.kind === "poly") {
+            ctx3d.beginPath();
+            r.proj.forEach((p, idx) => idx === 0 ? ctx3d.moveTo(p.sx, p.sy) : ctx3d.lineTo(p.sx, p.sy));
+            ctx3d.closePath(); ctx3d.fillStyle = r.fill; ctx3d.fill();
+            if (r.stroke) { ctx3d.strokeStyle = r.stroke; ctx3d.lineWidth = 0.8; ctx3d.stroke(); }
+            if (r.compId && r.alpha > 0.5) {
+              let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+              for (const p of r.proj) { if (p.sx < minX) minX = p.sx; if (p.sx > maxX) maxX = p.sx; if (p.sy < minY) minY = p.sy; if (p.sy > maxY) maxY = p.sy; }
+              hitBoxes3d.push({ id: r.compId, minX, maxX, minY, maxY, depth: r.depth });
+            }
+          } else if (r.kind === "line") {
+            ctx3d.beginPath();
+            r.proj.forEach((p, idx) => idx === 0 ? ctx3d.moveTo(p.sx, p.sy) : ctx3d.lineTo(p.sx, p.sy));
+            ctx3d.strokeStyle = r.color; ctx3d.lineWidth = r.width * state.zoom;
+            ctx3d.lineCap = "round"; ctx3d.lineJoin = "round"; ctx3d.stroke();
+          }
+          ctx3d.restore();
+        }
+
+        if (layerName === "board") {
+          const zFace = viewingTop ? 0.85 : -0.85;
+          if (viewingTop) {
+            ctx3d.save(); ctx3d.strokeStyle = "rgba(255,255,255,0.72)"; ctx3d.lineWidth = 1.05;
+            const xL = wx(0.5), xR = wx(24.5), yT = wy(0.5), yB = wy(30.5);
+            [0.5, 5.5, 10.5, 15.5, 20.5, 25.5, 30.5].forEach(ry => {
+              const p1 = project3d(camTransform(xL, wy(ry), zFace), W, H), p2 = project3d(camTransform(xR, wy(ry), zFace), W, H);
+              ctx3d.beginPath(); ctx3d.moveTo(p1.sx, p1.sy); ctx3d.lineTo(p2.sx, p2.sy); ctx3d.stroke();
+            });
+            [0.5, 5.5, 10.5, 15.5, 20.5, 24.5].forEach(cx => {
+              const p1 = project3d(camTransform(wx(cx), yT, zFace), W, H), p2 = project3d(camTransform(wx(cx), yB, zFace), W, H);
+              ctx3d.beginPath(); ctx3d.moveTo(p1.sx, p1.sy); ctx3d.lineTo(p2.sx, p2.sy); ctx3d.stroke();
+            });
+            ctx3d.font = "700 7.5px Consolas, monospace"; ctx3d.fillStyle = "rgba(255,255,255,0.88)"; ctx3d.textAlign = "center";
+            for (let r = 1; r <= 30; r += 2) {
+              const pr = project3d(camTransform(wx(-0.4), wy(r), zFace), W, H);
+              ctx3d.fillText(pad2(r), pr.sx, pr.sy + 2);
+            }
+            ctx3d.restore();
+          } else {
+            ctx3d.save(); ctx3d.fillStyle = "#c88a42";
+            for (let i = 0; i < 14; i++) {
+              const fx = -26 + i * (52 / 13);
+              [-41.5, 41.5].forEach(fy => {
+                const p = [
+                  project3d(camTransform(fx - 1.2, fy - 2.4, zFace), W, H), project3d(camTransform(fx + 1.2, fy - 2.4, zFace), W, H),
+                  project3d(camTransform(fx + 1.2, fy + 2.4, zFace), W, H), project3d(camTransform(fx - 1.2, fy + 2.4, zFace), W, H)
+                ];
+                ctx3d.beginPath(); p.forEach((pt, idx) => idx === 0 ? ctx3d.moveTo(pt.sx, pt.sy) : ctx3d.lineTo(pt.sx, pt.sy)); ctx3d.closePath(); ctx3d.fill();
+              });
+            }
+            ctx3d.restore();
+          }
+
+          const showCopper = !viewingTop || !state.brownBoard;
+          const padCol = state.brownBoard ? "#c88a42" : "#eab308", holeCol = state.brownBoard ? "#231105" : "#071f11";
+          for (let r = 1; r <= GRID_ROWS; r++) {
+            for (let c = 1; c <= GRID_COLS; c++) {
+              const pr = project3d(camTransform(wx(c), wy(r), zFace), W, H);
+              if (showCopper) {
+                const rad = Math.max(1.1, pr.scale * 0.72);
+                ctx3d.fillStyle = padCol; ctx3d.beginPath(); ctx3d.arc(pr.sx, pr.sy, rad, 0, Math.PI * 2); ctx3d.fill();
+                if (rad > 1.6) { ctx3d.fillStyle = holeCol; ctx3d.beginPath(); ctx3d.arc(pr.sx, pr.sy, rad * 0.44, 0, Math.PI * 2); ctx3d.fill(); }
+              } else {
+                ctx3d.fillStyle = holeCol; ctx3d.beginPath(); ctx3d.arc(pr.sx, pr.sy, Math.max(0.9, pr.scale * 0.42), 0, Math.PI * 2); ctx3d.fill();
+              }
+            }
+          }
+          [[-31, -41], [31, -41], [-31, 41], [31, 41]].forEach(([mx, my]) => {
+            const pr = project3d(camTransform(mx, my, zFace), W, H);
+            ctx3d.beginPath(); ctx3d.arc(pr.sx, pr.sy, Math.max(2.4, pr.scale * 1.8), 0, Math.PI * 2);
+            ctx3d.fillStyle = "#0b1120"; ctx3d.fill(); ctx3d.strokeStyle = "#cbd5e1"; ctx3d.lineWidth = 1.3; ctx3d.stroke();
+          });
+        }
+      }
+
+      drawOrder.forEach(drawLayer);
+
+      if (viewingTop && state.showLabels3d) {
+        ctx3d.save(); ctx3d.font = "700 10px 'Segoe UI', sans-serif"; ctx3d.textAlign = "center";
+        labels3d.forEach(lb => {
+          if (!matchesFilter(lb.feat)) return;
+          const pr = project3d(camTransform(lb.x, lb.y, lb.z), W, H);
+          const tw = ctx3d.measureText(lb.text).width + 10;
+          ctx3d.fillStyle = "rgba(11, 17, 32, 0.78)";
+          ctx3d.beginPath(); ctx3d.roundRect(pr.sx - tw / 2, pr.sy - 9, tw, 15, 4); ctx3d.fill();
+          ctx3d.fillStyle = lb.color; ctx3d.fillText(lb.text, pr.sx, pr.sy + 2);
+        });
+        ctx3d.restore();
+      } else if (!viewingTop) {
+        ctx3d.save(); ctx3d.font = "700 11px 'Segoe UI', sans-serif"; ctx3d.fillStyle = "rgba(226, 232, 240, 0.85)";
+        ctx3d.fillText("HS-02 UNDERSIDE COPPER VIEW — 24×30 Solder Pads, 14 Edge Fingers & Jumper Wires", 16, 24);
+        ctx3d.restore();
+      }
+
+      ctx3d.save(); ctx3d.font = "600 10.5px Consolas, monospace"; ctx3d.fillStyle = "rgba(148, 163, 184, 0.8)";
+      const yawDeg = Math.round(((state.yaw * 180 / Math.PI) % 360 + 360) % 360);
+      ctx3d.fillText(`HS-02 7×9 cm · HORIZONTAL ESP32 · YAW ${yawDeg}° · PITCH ${Math.round(state.pitch * 180 / Math.PI)}° · ZOOM ${Math.round(state.zoom * 100)}%`, 14, H - 12);
+      ctx3d.restore();
+    }
+
+    let dragging3d = false, dragMoved = false, lastX = 0, lastY = 0;
+    canvas3d.addEventListener("pointerdown", (e) => { dragging3d = true; dragMoved = false; lastX = e.clientX; lastY = e.clientY; canvas3d.setPointerCapture(e.pointerId); });
+    canvas3d.addEventListener("pointermove", (e) => {
+      if (!dragging3d) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
+      lastX = e.clientX; lastY = e.clientY;
+      state.yaw += dx * 0.009; state.pitch = Math.max(-1.52, Math.min(1.52, state.pitch + dy * 0.009));
+      render3D();
+    });
+    canvas3d.addEventListener("pointerup", (e) => {
+      dragging3d = false;
+      if (!dragMoved) {
+        const rect = canvas3d.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        let hit = null;
+        for (const hb of hitBoxes3d) { if (mx >= hb.minX && mx <= hb.maxX && my >= hb.minY && my <= hb.maxY && (!hit || hb.depth > hit.depth)) hit = hb; }
+        if (hit) selectComponent(hit.id);
+      }
+    });
+    canvas3d.addEventListener("wheel", (e) => { e.preventDefault(); state.zoom = Math.max(0.65, Math.min(2.15, state.zoom * (e.deltaY > 0 ? 0.92 : 1.09))); render3D(); }, { passive: false });
+
+    function spinLoop() {
+      if (state.autoSpin && state.view === "3d" && !dragging3d) { state.yaw += 0.012; render3D(); }
+      requestAnimationFrame(spinLoop);
+    }
+    requestAnimationFrame(spinLoop);
+
+    function setActiveView(mode) {
+      state.view = mode;
+      const wrap3d = document.getElementById("pcb3dWrap"), svg2d = document.getElementById("pcbSvg");
+      ["btn3dView", "btnTopView", "btnBottomView"].forEach(id => document.getElementById(id).classList.remove("active"));
+      if (mode === "3d") {
+        document.getElementById("btn3dView").classList.add("active");
+        wrap3d.classList.remove("hidden"); svg2d.classList.add("hidden");
+        document.getElementById("viewModeTitle").textContent = "3D HS-02 Model (Horizontal ESP32-S3) — Drag to Rotate 360°, Scroll to Zoom";
+        document.getElementById("viewModeSub").textContent = "ESP32-S3 sits horizontally across Rows 11 & 20 (Cols 2–23); rotate underneath for copper pads & 14 edge fingers!";
+        render3D();
+      } else {
+        wrap3d.classList.add("hidden"); svg2d.classList.remove("hidden");
+        state.bottomView = (mode === "bottom");
+        document.getElementById(mode === "bottom" ? "btnBottomView" : "btnTopView").classList.add("active");
+        document.getElementById("viewModeTitle").textContent = mode === "bottom"
+          ? "HS-02 Bottom View (Copper Solder Side) — Horizontal ESP32 · Rows 01–30"
+          : "HS-02 Top View (Component Side) — Horizontal ESP32 (Rows 11 & 20 · Cols 2–23)";
+        document.getElementById("viewModeSub").textContent = "Match printed rows 01–30 directly to your HS-02 board! USB-C faces right (Col 23), Antenna faces left (Col 2).";
+        renderBoard();
+      }
+    }
+
+    function renderActiveView() { if (state.view === "3d") render3D(); else renderBoard(); }
+    function setFeatureFilter(filterKey) {
+      state.filter = filterKey;
+      document.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("active", b.dataset.filter === filterKey));
+      document.querySelectorAll("[data-card-filter]").forEach(card => card.classList.toggle("active-card", card.dataset.cardFilter === filterKey));
+      renderActiveView();
+    }
+
+    document.querySelectorAll("[data-filter]").forEach(btn => btn.addEventListener("click", () => setFeatureFilter(btn.dataset.filter)));
+    document.querySelectorAll("[data-card-filter]").forEach(card => card.addEventListener("click", () => setFeatureFilter(state.filter === card.dataset.cardFilter ? "all" : card.dataset.cardFilter)));
+    document.getElementById("btn3dView").addEventListener("click", () => setActiveView("3d"));
+    document.getElementById("btnTopView").addEventListener("click", () => setActiveView("top"));
+    document.getElementById("btnBottomView").addEventListener("click", () => setActiveView("bottom"));
+    document.getElementById("btnBoardColor").addEventListener("click", (e) => { state.brownBoard = !state.brownBoard; e.target.textContent = state.brownBoard ? "Board: HS-02 Brown" : "Board: FR4 Green"; renderActiveView(); });
+    document.getElementById("chkEspGhost").addEventListener("change", (e) => { state.showEsp = e.target.checked; renderActiveView(); });
+    document.getElementById("chkTraces").addEventListener("change", (e) => { state.showTraces = e.target.checked; renderActiveView(); });
+    document.getElementById("camIso").addEventListener("click", () => { state.yaw = -0.42; state.pitch = 0.68; state.zoom = 1.0; render3D(); });
+    document.getElementById("camTop").addEventListener("click", () => { state.yaw = 0; state.pitch = 1.50; state.zoom = 0.92; render3D(); });
+    document.getElementById("camSide").addEventListener("click", () => { state.yaw = 0.14; state.pitch = 0.16; state.zoom = 1.1; render3D(); });
+    document.getElementById("camBottom").addEventListener("click", () => { state.yaw = 0.45; state.pitch = -0.95; state.zoom = 1.0; render3D(); });
+    document.getElementById("camSpin").addEventListener("click", (e) => { state.autoSpin = !state.autoSpin; e.target.textContent = state.autoSpin ? "Auto-Spin: ON" : "Auto-Spin: OFF"; e.target.classList.toggle("active", state.autoSpin); });
+    document.getElementById("camWired").addEventListener("click", (e) => { state.showWired3d = !state.showWired3d; e.target.textContent = state.showWired3d ? "Wired Modules: ON" : "Wired Modules: OFF"; e.target.classList.toggle("active", state.showWired3d); render3D(); });
+    document.getElementById("camLabels").addEventListener("click", (e) => { state.showLabels3d = !state.showLabels3d; e.target.textContent = state.showLabels3d ? "Labels: ON" : "Labels: OFF"; e.target.classList.toggle("active", state.showLabels3d); render3D(); });
+    document.getElementById("espLiftSlider").addEventListener("input", (e) => { state.espLift = Number(e.target.value) / 100; render3D(); });
+    window.addEventListener("resize", () => { if (state.view === "3d") render3D(); });
+
+    // =========================================================================
+    // DARK-MODE ORTHOGONAL BLOCK WIRING SCHEMATICS (MATCHING REFERENCE STYLE)
+    // =========================================================================
+    function renderSchematic(tab) {
+      const svg = document.getElementById("schematicSvg");
+      svg.innerHTML = "";
+
+      const titles = {
+        f1: ["Feature Wiring Schematic — Feature 1: Smart Door Lock & 4×4 Membrane Keypad", "12 GPIOs · Stage 2 Pin Match (IO4–7, IO15–18, IO9, IO10, IO12, IO14) + External 5V Servo Power"],
+        f2: ["Feature Wiring Schematic — Feature 2: Smart Room Climate & Auto-Lighting", "4 GPIOs · 3-Pin DHT11 (IO42), LDR + 10kΩ Divider (IO1), White Room LED (IO41), PN2222A + 1N4007 DC Fan (IO21)"],
+        f3: ["Feature Wiring Schematic — Feature 3: Flood Detector & Water Level Indicator", "3 GPIOs · Water Level Sensor Probe (IO2 ADC1), Blue Warning LED (IO39), Red Flood Alert LED (IO38), Shared Buzzer (IO10)"],
+        pwr: ["Feature Wiring Schematic — Shared Power, 3.3V Logic & Common GND Architecture", "Safe dual-rail power: USB-C / 3.3V Logic Rail for Sensors + Separate External 5V Rail for Servo & DC Fan"]
+      };
+      document.getElementById("schTitle").textContent = titles[tab][0];
+      document.getElementById("schSub").textContent = titles[tab][1];
+
+      // Helpers for crisp dark-mode block diagram primitives
+      function sBox(x, y, w, h, title, sub = "", opts = {}) {
+        const g = svgEl("g", {}, svg);
+        const fill = opts.fill || "#181d27";
+        const stroke = opts.stroke || "#374151";
+        svgEl("rect", { x, y, width: w, height: h, rx: opts.rx || 10, fill, stroke, "stroke-width": opts.sw || 1.4 }, g);
+        if (title) {
+          const ty = opts.titleAbove ? y - 10 : (sub ? y + h / 2 - 4 : y + h / 2 + 4);
+          svgEl("text", {
+            x: x + w / 2, y: ty, "text-anchor": "middle",
+            fill: opts.titleColor || "#f1f5f9", "font-size": opts.titleSize || "12.5", "font-weight": "700"
+          }, g).textContent = title;
+        }
+        if (sub) {
+          svgEl("text", {
+            x: x + w / 2, y: opts.titleAbove ? y + 18 : y + h / 2 + 13, "text-anchor": "middle",
+            fill: opts.subColor || "#94a3b8", "font-size": "10", "font-family": "Consolas, monospace"
+          }, g).textContent = sub;
+        }
+        return g;
+      }
+
+      function sPill(x, y, w, h, text, opts = {}) {
+        const g = svgEl("g", {}, svg);
+        svgEl("rect", {
+          x, y, width: w, height: h, rx: h / 2,
+          fill: opts.fill || "#1c222e", stroke: opts.stroke || "#475569", "stroke-width": 1.3
+        }, g);
+        svgEl("text", {
+          x: x + w / 2, y: y + h / 2 + 3.5, "text-anchor": "middle",
+          fill: opts.color || "#e2e8f0", "font-size": "10.5", "font-weight": "700", "font-family": "Consolas, monospace"
+        }, g).textContent = text;
+      }
+
+      function sWire(pts, color, width = 2.4, dots = true) {
+        const d = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0]} ${p[1]}`).join(" ");
+        svgEl("path", { d, fill: "none", stroke: color, "stroke-width": width, "stroke-linecap": "round", "stroke-linejoin": "round" }, svg);
+        if (dots) {
+          const p0 = pts[0], p1 = pts[pts.length - 1];
+          svgEl("circle", { cx: p0[0], cy: p0[1], r: 3.6, fill: color }, svg);
+          svgEl("circle", { cx: p1[0], cy: p1[1], r: 3.6, fill: color }, svg);
+        }
+      }
+
+      function sPinLbl(x, y, text, anchor = "end", color = "#cbd5e1") {
+        svgEl("text", {
+          x, y: y + 3.5, "text-anchor": anchor, fill: color,
+          "font-size": "10.5", "font-weight": "600", "font-family": "Consolas, monospace"
+        }, svg).textContent = text;
+      }
+
+      function sNote(x, y, text, anchor = "middle", color = "#64748b") {
+        svgEl("text", {
+          x, y, "text-anchor": anchor, fill: color, "font-size": "9.8", "font-family": "Consolas, monospace"
+        }, svg).textContent = text;
+      }
+
+      function sInlineRes(cx, cy, label, color = "#f59e0b") {
+        svgEl("rect", { x: cx - 22, y: cy - 10, width: 44, height: 20, rx: 5, fill: "#2a2015", stroke: color, "stroke-width": 1.3 }, svg);
+        svgEl("text", { x: cx, y: cy + 3.5, "text-anchor": "middle", fill: "#fde68a", "font-size": "9.8", "font-weight": "700", "font-family": "Consolas, monospace" }, svg).textContent = label;
+      }
+
+      // =======================================================================
+      // TAB 1: FEATURE 1 — SMART DOOR LOCK & 4x4 MEMBRANE KEYPAD
+      // =======================================================================
+      if (tab === "f1") {
+        // Top Power Bank / EXT 5V Supply Block
+        sBox(220, 22, 220, 68, "5V Power Bank / PSU", "External 5V · >= 1A (Servo Rail)", { fill: "#2c3342", stroke: "#475569" });
+        sPill(290, 114, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sBox(505, 36, 130, 38, "+5V EXT Header", "Row 27 · Col 22", { fill: "#3b2314", stroke: "#ef4444", titleSize: "11.5" });
+
+        // Top power wires
+        sWire([[333, 90], [333, 114]], "#e2e8f0", 2.5);
+        sWire([[400, 90], [400, 106], [465, 106], [465, 55], [505, 55]], "#ef4444", 2.6);
+        sPinLbl(333, 82, "V-", "middle", "#e2e8f0");
+        sPinLbl(400, 82, "V+", "middle", "#fca5a5");
+
+        // Laptop / USB Block
+        sBox(24, 290, 118, 56, "Laptop / USB-C", "Serial 115200 · 5V", { fill: "#1b212e", stroke: "#475569", titleSize: "11" });
+        sWire([[142, 318], [210, 318]], "#94a3b8", 2.6);
+
+        // ESP32-S3 DevKit Main Block
+        sBox(210, 178, 170, 292, "ESP32-S3 DevKitC-1", "", { titleAbove: true, fill: "#151923", stroke: "#475569" });
+        sPinLbl(220, 318, "USB", "start", "#94a3b8");
+        sPinLbl(220, 444, "GND", "start", "#e2e8f0");
+        sPill(72, 432, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[158, 444], [210, 444]], "#e2e8f0", 2.4);
+
+        // ESP32 Right-side pins
+        sPinLbl(370, 206, "IO4–IO7 · R1–R4", "end", "#fde68a");
+        sPinLbl(370, 236, "IO15–18 · C1–C4", "end", "#fde68a");
+        sPinLbl(370, 290, "IO12 · SERVO", "end", "#22d3ee");
+        sPinLbl(370, 344, "IO14 · BTN (ISR)", "end", "#22d3ee");
+        sPinLbl(370, 396, "IO9 · GRN LED", "end", "#22d3ee");
+        sPinLbl(370, 444, "IO10 · BUZZER", "end", "#f59e0b");
+
+        // 4x4 Membrane Keypad Block (Title ABOVE box like TMC2209!)
+        sBox(540, 178, 210, 84, "4×4 Membrane Keypad", "Row 26 · Cols 5–12", { titleAbove: true, fill: "#243570", stroke: "#60a5fa", titleSize: "12" });
+        sPinLbl(552, 214, "Pins 1–4 (R1–R4)", "start", "#e2e8f0");
+        sPinLbl(552, 244, "Pins 5–8 (C1–C4)", "start", "#e2e8f0");
+        sWire([[380, 206], [460, 206], [460, 214], [540, 214]], "#f59e0b", 2.6);
+        sWire([[380, 236], [448, 236], [448, 244], [540, 244]], "#f59e0b", 2.6);
+        sNote(645, 276, "Default PIN: 1234 · # unlock · * lock/clear", "middle", "#94a3b8");
+
+        // SG90 Door Servo Block (Title ABOVE box!)
+        sBox(820, 178, 220, 118, "SG90 Door Lock Servo", "0° Locked · 90° Unlocked", { titleAbove: true, fill: "#1b2436", stroke: "#f59e0b", titleSize: "12" });
+        sPinLbl(832, 218, "VCC (Red · 5V)", "start", "#fca5a5");
+        sPinLbl(832, 248, "SIG (Orange)", "start", "#fde68a");
+        sPinLbl(832, 278, "GND (Brown)", "start", "#e2e8f0");
+        sWire([[635, 55], [785, 55], [785, 218], [820, 218]], "#ef4444", 2.6);
+        sWire([[380, 290], [785, 290], [785, 248], [820, 248]], "#22d3ee", 2.4);
+        sPill(924, 314, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[820, 278], [800, 278], [800, 326], [924, 326]], "#e2e8f0", 2.3);
+
+        // Push Button Block
+        sBox(540, 320, 185, 50, "Indoor Push Button", "INPUT_PULLUP · FALLING ISR", { fill: "#1b212e", stroke: "#475569", titleSize: "11.5" });
+        sWire([[380, 344], [540, 344]], "#22d3ee", 2.4);
+        sPill(762, 332, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[725, 344], [762, 344]], "#e2e8f0", 2.3);
+
+        // Green LED + 220Ω
+        sBox(595, 380, 145, 38, "Green Door LED", "Unlocked Indicator", { fill: "#122b1e", stroke: "#22c55e", titleSize: "11.5" });
+        sWire([[380, 396], [595, 396]], "#22d3ee", 2.4);
+        sInlineRes(488, 396, "220Ω", "#22c55e");
+        sPill(775, 384, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[740, 396], [775, 396]], "#e2e8f0", 2.3);
+
+        // Shared Passive Buzzer
+        sBox(540, 428, 200, 42, "Shared Passive Buzzer", "LEDC ch 4 · Chimes & Alarm", { fill: "#261d14", stroke: "#f59e0b", titleSize: "11.5" });
+        sWire([[380, 444], [540, 444]], "#f59e0b", 2.4);
+        sPill(775, 434, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[740, 446], [775, 446]], "#e2e8f0", 2.3);
+      }
+
+      // =======================================================================
+      // TAB 2: FEATURE 2 — SMART ROOM CLIMATE & AUTO-LIGHTING (LDR + WHITE LED + DHT11 + FAN)
+      // =======================================================================
+      else if (tab === "f2") {
+        // Top Power Rail Block
+        sBox(240, 18, 220, 66, "5V Power Bank / PSU", "External 5V · Motor Power Rail", { fill: "#2c3342", stroke: "#475569" });
+        sPill(308, 104, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[351, 84], [351, 104]], "#e2e8f0", 2.4);
+        sBox(535, 30, 130, 38, "+5V EXT Bus", "Col 24 -> Fan (+)", { fill: "#3b2314", stroke: "#ef4444", titleSize: "11.5" });
+        sWire([[415, 84], [415, 98], [492, 98], [492, 49], [535, 49]], "#ef4444", 2.6);
+
+        // ESP32-S3 DevKit Main Block
+        sBox(155, 162, 175, 312, "ESP32-S3 DevKitC-1", "", { titleAbove: true, fill: "#151923", stroke: "#475569" });
+        sBox(20, 296, 94, 48, "USB-C", "115200 baud", { fill: "#1b212e", stroke: "#475569", titleSize: "11" });
+        sWire([[114, 320], [155, 320]], "#94a3b8", 2.4);
+        sPinLbl(164, 320, "USB", "start", "#94a3b8");
+
+        sPill(28, 434, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[114, 446], [155, 446]], "#e2e8f0", 2.4);
+        sPinLbl(164, 446, "GND", "start", "#e2e8f0");
+
+        // ESP32 Right-side pins
+        sPinLbl(320, 198, "IO21 · FAN PWM", "end", "#f59e0b");
+        sPinLbl(320, 274, "IO42 · DHT11", "end", "#22d3ee");
+        sPinLbl(320, 344, "IO1 · LDR (ADC1)", "end", "#c084fc");
+        sPinLbl(320, 434, "IO41 · WHITE LED", "end", "#22d3ee");
+        sPinLbl(320, 460, "3V3", "end", "#facc15");
+
+        // BLUE PN2222A FAN DRIVER STAGE (Title ABOVE box — zero pin text overlap!)
+        sBox(505, 152, 210, 108, "PN2222A Fan Driver", "Low-Side Switch · LEDC ch 2", { titleAbove: true, fill: "#243570", stroke: "#60a5fa", titleSize: "12" });
+        sPinLbl(516, 198, "B (Mid)", "start", "#fde68a");
+        sPinLbl(516, 232, "E (Left)", "start", "#e2e8f0");
+        sPinLbl(704, 198, "C (Right)", "end", "#7dd3fc");
+        sNote(610, 250, "Flat face toward you: E · B · C", "middle", "#93c5fd");
+
+        // GPIO 21 -> 220Ω -> PN2222A Base
+        sWire([[330, 198], [505, 198]], "#f59e0b", 2.5);
+        sInlineRes(420, 198, "220Ω", "#f59e0b");
+        sPill(375, 220, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[461, 232], [505, 232]], "#e2e8f0", 2.3);
+
+        // 3V DC Fan Motor + 1N4007 Flyback Diode (Title ABOVE box!)
+        sBox(855, 146, 210, 82, "3V DC Cooling Fan", "65% PWM (~3.2V Rated)", { titleAbove: true, fill: "#1b2436", stroke: "#38bdf8", titleSize: "12" });
+        sPinLbl(866, 178, "Motor (+) · 5V", "start", "#fca5a5");
+        sPinLbl(866, 206, "Motor (-) · C", "start", "#7dd3fc");
+        sWire([[665, 49], [790, 49], [790, 178], [855, 178]], "#ef4444", 2.6);
+        sWire([[715, 198], [760, 198], [760, 206], [855, 206]], "#38bdf8", 2.6);
+
+        // 1N4007 Flyback Diode bridged across Motor (+) and (-)
+        sWire([[790, 178], [790, 206]], "#94a3b8", 2.0, true);
+        sInlineRes(790, 192, "1N4007", "#ef4444");
+        sNote(790, 126, "Silver stripe -> +5V", "middle", "#fca5a5");
+
+        // 3-Pin DHT11 Sensor Block (Crisp 90° orthogonal signal wire!)
+        sBox(520, 276, 210, 54, "3-Pin DHT11 Sensor", "Temp (°C) & Humidity (%RH)", { fill: "#162638", stroke: "#38bdf8", titleSize: "11.5" });
+        sWire([[330, 274], [435, 274], [435, 302], [520, 302]], "#22d3ee", 2.4);
+        sNote(390, 267, "S / DATA", "middle", "#22d3ee");
+        sPill(770, 280, 70, 22, "3.3V", { stroke: "#facc15", color: "#fde047" });
+        sPill(770, 306, 84, 22, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[730, 291], [770, 291]], "#facc15", 2.2);
+        sWire([[730, 317], [770, 317]], "#e2e8f0", 2.2);
+
+        // LDR Photoresistor + 10kΩ Voltage Divider Block
+        sBox(520, 348, 210, 50, "LDR Photoresistor", "Voltage Divider (0..4095)", { fill: "#282015", stroke: "#f59e0b", titleSize: "11.5" });
+        sWire([[330, 344], [472, 344], [472, 372], [520, 372]], "#a855f7", 2.5);
+        sNote(402, 336, "ADC1 Midpoint", "middle", "#c084fc");
+        // 10kΩ pull-down to GND from midpoint (routed cleanly left of White LED wire)
+        sWire([[472, 372], [472, 408], [412, 408]], "#e2e8f0", 2.2);
+        sInlineRes(472, 392, "10kΩ", "#a855f7");
+        sPill(340, 397, 74, 22, "GND", { stroke: "#e2e8f0" });
+        // LDR other leg to 3.3V bus
+        sWire([[330, 460], [805, 460], [805, 372], [730, 372]], "#facc15", 2.4);
+        sNote(838, 376, "3.3V", "start", "#fde047");
+
+        // White Room Auto-Light LED (Soldered on GPIO 41 — clean wire below 10kΩ!)
+        sBox(615, 418, 165, 36, "White Room LED", "Auto-Light on Dark (IO41)", { fill: "#1e2534", stroke: "#e2e8f0", titleSize: "11.5" });
+        sWire([[330, 434], [615, 434]], "#22d3ee", 2.4);
+        sInlineRes(550, 434, "220Ω", "#38bdf8");
+        sPill(845, 422, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[780, 434], [845, 434]], "#e2e8f0", 2.2);
+      }
+
+      // =======================================================================
+      // TAB 3: FEATURE 3 — FLOOD DETECTOR & WATER LEVEL INDICATOR
+      // =======================================================================
+      else if (tab === "f3") {
+        sBox(160, 108, 178, 326, "ESP32-S3 DevKitC-1", "", { titleAbove: true, fill: "#151923", stroke: "#475569" });
+        sBox(22, 232, 96, 48, "USB-C", "AWS IoT MQTT", { fill: "#1b212e", stroke: "#475569", titleSize: "11" });
+        sWire([[118, 256], [160, 256]], "#94a3b8", 2.4);
+        sPinLbl(170, 256, "USB", "start", "#94a3b8");
+
+        sPill(32, 390, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[118, 402], [160, 402]], "#e2e8f0", 2.4);
+        sPinLbl(170, 402, "GND", "start", "#e2e8f0");
+
+        sPinLbl(328, 152, "IO2 · WATER (ADC1)", "end", "#c084fc");
+        sPinLbl(328, 234, "IO39 · BLUE LED", "end", "#60a5fa");
+        sPinLbl(328, 306, "IO38 · RED LED", "end", "#fda4af");
+        sPinLbl(328, 376, "IO10 · BUZZER", "end", "#f59e0b");
+        sPinLbl(328, 416, "3V3", "end", "#facc15");
+
+        // Water Level Sensor Probe Block (Title ABOVE box!)
+        sBox(540, 108, 230, 96, "Water Level Sensor Probe", "DRY · WARNING · FLOOD", { titleAbove: true, fill: "#38121c", stroke: "#f43f5e", titleSize: "12" });
+        sPinLbl(552, 142, "S (Analog Out)", "start", "#c084fc");
+        sPinLbl(552, 166, "+ (3.3V)", "start", "#fde047");
+        sPinLbl(552, 190, "- (GND)", "start", "#e2e8f0");
+        sWire([[338, 152], [450, 152], [450, 142], [540, 142]], "#a855f7", 2.6);
+        sWire([[338, 416], [488, 416], [488, 166], [540, 166]], "#facc15", 2.4);
+        sPill(815, 178, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[770, 190], [815, 190]], "#e2e8f0", 2.3);
+
+        // Blue Warning LED
+        sBox(610, 212, 195, 44, "Blue Water LED", "ON = WARNING Level (IO39)", { fill: "#132344", stroke: "#3b82f6", titleSize: "11.5" });
+        sWire([[338, 234], [610, 234]], "#22d3ee", 2.5);
+        sInlineRes(535, 234, "220Ω", "#3b82f6");
+        sPill(845, 222, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[805, 234], [845, 234]], "#e2e8f0", 2.3);
+
+        // Red Flood LED
+        sBox(610, 284, 195, 44, "Red Flood / Alert LED", "ON/Blink = FLOOD (IO38)", { fill: "#36141a", stroke: "#ef4444", titleSize: "11.5" });
+        sWire([[338, 306], [610, 306]], "#22d3ee", 2.5);
+        sInlineRes(535, 306, "220Ω", "#ef4444");
+        sPill(845, 294, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[805, 306], [845, 306]], "#e2e8f0", 2.3);
+
+        // Shared Passive Buzzer
+        sBox(565, 354, 240, 44, "Shared Passive Buzzer", "Flood Siren + Remote Mute (LEDC ch 4)", { fill: "#261d14", stroke: "#f59e0b", titleSize: "11.5" });
+        sWire([[338, 376], [565, 376]], "#f59e0b", 2.5);
+        sPill(845, 364, 86, 24, "GND bus", { stroke: "#e2e8f0" });
+        sWire([[805, 376], [845, 376]], "#e2e8f0", 2.3);
+
+        // Safety note
+        sNote(560, 466, "Safe Pin Upgrade: Use GPIO 39 (Blue) & GPIO 38 (Red) instead of PSRAM GPIO 37 / Boot-Pin GPIO 0!", "middle", "#fbbf24");
+      }
+
+      // =======================================================================
+      // TAB 4: SHARED POWER & COMMON GND ARCHITECTURE
+      // =======================================================================
+      else {
+        // External 5V Power Bank / PSU (Top)
+        sBox(60, 46, 225, 76, "5V Power Bank / PSU", "USB-A/C Breakout or Breadboard PSU", { fill: "#2c3342", stroke: "#ef4444" });
+        sBox(365, 58, 175, 52, "EXT 5V 2-Pin Header", "HS-02 Row 27 · Cols 22–23", { fill: "#3b2314", stroke: "#ef4444", titleSize: "11.5" });
+        sWire([[285, 72], [365, 72]], "#ef4444", 3.0);
+        sWire([[285, 98], [365, 98]], "#e2e8f0", 2.8);
+
+        // High-Current 5V Actuator Loads (Right Top)
+        sBox(680, 32, 290, 46, "SG90 Door Lock Servo (+5V)", "Peak ~450 mA · Isolated from 3.3V", { fill: "#1b2436", stroke: "#f59e0b", titleSize: "11.5" });
+        sBox(680, 96, 290, 46, "3V DC Fan + 1N4007 Diode (+5V)", "Peak ~350 mA · Switched by PN2222A", { fill: "#1b2436", stroke: "#38bdf8", titleSize: "11.5" });
+        sWire([[540, 72], [615, 72], [615, 55], [680, 55]], "#ef4444", 2.8);
+        sWire([[615, 72], [615, 119], [680, 119]], "#ef4444", 2.8);
+
+        // Laptop / USB-C Power -> ESP32-S3 -> 3.3V Sensor Bus (Bottom Half)
+        sBox(60, 240, 160, 62, "USB-C Cable", "Laptop or Power Bank Port 1", { fill: "#1b212e", stroke: "#94a3b8", titleSize: "11.5" });
+        sBox(310, 222, 230, 102, "ESP32-S3 DevKitC-1", "Onboard 5V -> 3.3V Regulator", { fill: "#243570", stroke: "#60a5fa", titleSize: "12" });
+        sWire([[220, 271], [310, 271]], "#94a3b8", 2.8);
+
+        // 3.3V Low-Current Sensor Loads (Right Bottom)
+        sBox(680, 206, 290, 38, "3-Pin DHT11 Temp/Humidity (3.3V)", "Row 03 Top 3.3V Bus · ~2 mA", { fill: "#162638", stroke: "#facc15", titleSize: "11" });
+        sBox(680, 256, 290, 38, "LDR + 10kΩ Divider (3.3V)", "Row 03 Top 3.3V Bus · <1 mA", { fill: "#282015", stroke: "#facc15", titleSize: "11" });
+        sBox(680, 306, 290, 38, "Water Level Sensor Probe (3.3V)", "Row 03 Top 3.3V Bus · ~15 mA", { fill: "#38121c", stroke: "#facc15", titleSize: "11" });
+        sWire([[540, 260], [615, 260], [615, 225], [680, 225]], "#facc15", 2.6);
+        sWire([[615, 260], [615, 275], [680, 275]], "#facc15", 2.6);
+        sWire([[615, 275], [615, 325], [680, 325]], "#facc15", 2.6);
+
+        // Unified Common GND Bus Bar across bottom
+        sBox(240, 412, 640, 46, "UNIFIED COMMON GND BUS (HS-02 Row 02 · Col 23 · Row 29)", "Ties External 5V GND + ESP32-S3 GND + All Sensors, LEDs, Buzzer, Button & PN2222A Emitter", { fill: "#1e2534", stroke: "#e2e8f0", titleSize: "11.5" });
+        sWire([[452, 110], [452, 170], [275, 170], [275, 412]], "#e2e8f0", 2.6);
+        sWire([[425, 324], [425, 412]], "#e2e8f0", 2.6);
+        sWire([[970, 55], [1030, 55], [1030, 435], [880, 435]], "#e2e8f0", 2.4);
+        sWire([[970, 119], [1030, 119]], "#e2e8f0", 2.2);
+        sWire([[970, 225], [1030, 225]], "#e2e8f0", 2.2);
+        sWire([[970, 275], [1030, 275]], "#e2e8f0", 2.2);
+        sWire([[970, 325], [1030, 325]], "#e2e8f0", 2.2);
+      }
+    }
+
+    document.querySelectorAll("[data-sch]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-sch]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderSchematic(btn.dataset.sch);
+      });
+    });
+
+    selectComponent("esp_sockets");
+    setActiveView("top");
+    renderSchematic("f2");
+  </script>
+</body>
+</html>

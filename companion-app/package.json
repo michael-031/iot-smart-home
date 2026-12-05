@@ -1,0 +1,14 @@
+{
+  "name": "smarthome-companion-app",
+  "version": "1.0.0",
+  "description": "Companion Web App for Smart Weather & Flood-Ready Home (Zuitt BEC039 Capstone)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mqtt": "^5.10.3",
+    "ws": "^8.18.0"
+  }
+}

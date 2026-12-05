@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Haven." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>Haven. — Smart Weather &amp; Flood-Ready Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Warm Amber Splash Veil -->
+  <div id="splashScreen" class="splash-screen" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="wordmark splash-wordmark">
+        Hav<span class="pebble-o" aria-hidden="true"></span>n.
+      </div>
+      <p class="splash-tagline"><em>Safer,</em> bit by bit.</p>
+    </div>
+  </div>
+
+  <!-- Dark Obsidian Action Confirmation Overlay -->
+  <div id="momentOverlay" class="moment-overlay hidden" role="dialog" aria-live="polite">
+    <div class="moment-card">
+      <span id="momentEyebrow" class="moment-eyebrow">Command sent</span>
+      <div id="momentRing" class="moment-ring">
+        <div id="momentBadge" class="moment-badge">
+          <span id="momentIcon" class="svg-slot lg"></span>
+        </div>
+      </div>
+      <h2 id="momentTitle" class="serif moment-title">Door Unlocked</h2>
+      <p id="momentSub" class="moment-sub">Front door is now open</p>
+      <div class="moment-actions">
+        <button id="momentCloseBtn" class="btn-pill-light">Back to Home</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home Mode Bottom Sheet -->
+  <div id="modeSheetBackdrop" class="sheet-backdrop hidden">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <h3 class="serif sheet-title">Choose a home mode</h3>
+      <p class="sheet-sub">Adjusts your front door, room comfort, and safety alerts together.</p>
+      <div class="sheet-options">
+        <button class="sheet-option" data-mode="HOME">
+          <span class="squircle-mini amber">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
+          </span>
+          <span class="sheet-opt-text">
+            <strong>Home Mode</strong>
+            <small>Automatic cooling, adaptive lighting &amp; alerts</small>
+          </span>
+          <span class="sheet-check" id="checkHome">
+            <svg class="ic-stroke sm" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+          </span>
+        </button>
+
+        <button class="sheet-option" data-mode="AWAY">
+          <span class="squircle-mini cream-solid">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 2 4 5.5v6c0 5.25 3.4 9.95 8 11.5 4.6-1.55 8-6.25 8-11.5v-6L12 2Z"/></svg>
+          </span>
+          <span class="sheet-opt-text">
+            <strong>Away Mode</strong>
+            <small>Lock front door and turn off fan &amp; lights</small>
+          </span>
+          <span class="sheet-check" id="checkAway">
+            <svg class="ic-stroke sm" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+          </span>
+        </button>
+
+        <button class="sheet-option" data-mode="FLOOD_EMERGENCY">
+          <span class="squircle-mini flame">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z"/></svg>
+          </span>
+          <span class="sheet-opt-text">
+            <strong>Flood Emergency</strong>
+            <small>Turn room lights on &amp; unlock front door for safe exit</small>
+          </span>
+          <span class="sheet-check" id="checkFlood">
+            <svg class="ic-stroke sm" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+          </span>
+        </button>
+      </div>
+      <button id="closeModeSheet" class="btn-pill-dark full-width">Done</button>
+    </div>
+  </div>
+
+  <!-- Main App Frame -->
+  <div class="app-frame">
+    <!-- Top Header Bar -->
+    <header class="header">
+      <div class="header-left">
+        <div class="brand-mark" title="Haven Smart Home">
+          <span class="brand-pebble"></span>
+        </div>
+        <div>
+          <div class="header-wordmark serif">Haven.</div>
+          <div class="connection-row">
+            <span id="awsDot" class="status-dot offline"></span>
+            <span id="awsLabel" class="connection-text">Connecting…</span>
+          </div>
+        </div>
+      </div>
+
+      <button id="openModeSheetBtn" class="btn-pill-dark">
+        <span class="plus-circle">
+          <svg class="ic xs" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l9.5-12H13l0-8Z"/></svg>
+        </span>
+        <span id="activeModePill">Home</span>
+      </button>
+    </header>
+
+    <!-- Live Module Strip -->
+    <section class="strip-bar" aria-label="Module quick status">
+      <div class="strip-item active" data-goto="home">
+        <span class="strip-label">Door</span>
+        <span id="stripDoorVal" class="strip-pill">LOCK</span>
+      </div>
+      <div class="strip-item" data-goto="climate">
+        <span class="strip-label">Temp</span>
+        <span id="stripTempVal" class="strip-pill soft">28°</span>
+      </div>
+      <div class="strip-item" data-goto="climate">
+        <span class="strip-label">Lights</span>
+        <span id="stripLightVal" class="strip-pill soft">OFF</span>
+      </div>
+      <div class="strip-item" data-goto="flood">
+        <span class="strip-label">Flood</span>
+        <span id="stripFloodVal" class="strip-pill soft">DRY</span>
+      </div>
+      <div class="strip-item" data-goto="activity">
+        <span class="strip-label">Sync</span>
+        <span id="stripSyncVal" class="strip-pill soft">…</span>
+      </div>
+    </section>
+
+    <!-- Global Alert Banner -->
+    <div id="globalAlert" class="global-alert hidden">
+      <span class="alert-left">
+        <svg class="ic sm" viewBox="0 0 24 24"><path d="M12 2.5 1.8 20.2A1 1 0 0 0 2.7 21.7h18.6a1 1 0 0 0 .9-1.5L12 2.5Zm-1 6.5h2v6h-2V9Zm0 8h2v2h-2v-2Z"/></svg>
+        <span id="globalAlertText">Security alert triggered</span>
+      </span>
+      <button id="dismissAlertBtn" class="alert-dismiss">Dismiss</button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: HOME                                                        -->
+    <!-- =================================================================== -->
+    <main id="view-home" class="view active">
+      <div class="subbar">
+        <button id="quickPinJump" class="icon-circle-btn" title="Keypad PIN Settings" aria-label="Keypad PIN Settings">
+          <svg class="ic sm" viewBox="0 0 24 24"><path d="M7.5 14.5a5 5 0 1 1 4.6-6.9H22v3.2h-2.5v2.7H17v-2.7h-4.9a5 5 0 0 1-4.6 3.7Zm0-6.8a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z"/></svg>
+        </button>
+        <label class="compact-toggle">
+          <span>Compact View</span>
+          <input type="checkbox" id="compactToggleInput" />
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+        </label>
+      </div>
+
+      <!-- HERO PEBBLE MODE -->
+      <div id="pebbleHeroSection" class="pebble-stage">
+        <p class="serif italic-prompt" id="doorPromptText">
+          Press and hold the door pebble<br />below to unlock
+        </p>
+
+        <div class="pebble-wrapper">
+          <button id="doorPebble" class="pebble-card" type="button" aria-label="Press and hold to toggle door lock">
+            <span class="pebble-fill" aria-hidden="true"></span>
+            <!-- Progress SVG ring (bold thick orange stroke) -->
+            <svg class="pebble-progress-ring" viewBox="0 0 280 280" aria-hidden="true">
+              <rect x="13" y="13" width="254" height="254" rx="104" ry="104" class="ring-track" />
+              <rect id="pebbleRingBar" x="13" y="13" width="254" height="254" rx="104" ry="104" class="ring-fill" />
+            </svg>
+
+            <div class="pebble-content">
+              <span class="pebble-micro">Front door is</span>
+              <strong id="pebbleStateTitle" class="serif pebble-title">locked</strong>
+              <span class="pebble-micro">last action</span>
+              <span id="pebbleSourceText" class="serif pebble-subtitle">Ready &amp; secured</span>
+            </div>
+          </button>
+
+          <!-- Floating squircle badge with solid black icon -->
+          <div id="pebbleCornerBadge" class="pebble-corner-badge">
+            <span id="pebbleCornerIcon" class="svg-slot md"></span>
+          </div>
+        </div>
+
+        <p id="holdHintLabel" class="micro-caps">PRESS AND HOLD TO UNLOCK</p>
+
+        <div class="quick-tap-row">
+          <button id="btnQuickToggle" class="btn-soft-pill door-toggle-pill" aria-label="Toggle Door Lock">
+            <span id="quickToggleIcon" class="svg-slot xs"></span>
+            <span id="quickToggleLabel">Unlock now</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- COMPACT STACK VIEW -->
+      <div id="compactStackSection" class="compact-stack hidden">
+        <!-- Front Door Compact Card -->
+        <div class="layered-card-wrap">
+          <div id="doorLip" class="card-lip amber-lip"></div>
+          <div class="layered-card">
+            <div id="compactDoorSquircle" class="squircle-badge amber-sq">
+              <span id="compactDoorIcon" class="svg-slot sm"></span>
+              <small id="compactDoorAngle">LOCK</small>
+            </div>
+            <div class="layered-card-body">
+              <span class="card-kicker">Front Door · Connected</span>
+              <h3 id="compactDoorTitle" class="serif">Door is locked</h3>
+              <p id="compactDoorMeta" class="card-meta">Ready &amp; secured</p>
+            </div>
+            <button id="compactDoorToggle" class="plus-action-btn" title="Toggle Door Lock" aria-label="Toggle Door Lock">
+              <svg class="ic-stroke sm" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Room Comfort Compact Card -->
+        <div class="layered-card-wrap">
+          <div class="card-lip sky-lip"></div>
+          <div class="layered-card">
+            <div class="squircle-badge sky-sq">
+              <svg class="ic sm" viewBox="0 0 24 24"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0ZM12 19a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6Z"/></svg>
+              <small id="compactTempBadge">28°</small>
+            </div>
+            <div class="layered-card-body">
+              <span class="card-kicker">Living Room · <span id="compactClimateStatus">Standby</span></span>
+              <h3 id="compactClimateTitle" class="serif">Room climate calm</h3>
+              <p id="compactClimateMeta" class="card-meta">66% Humidity · Fan Off · Lights Off</p>
+            </div>
+            <button class="plus-action-btn" data-goto="climate" title="Open Climate" aria-label="Open Climate">
+              <svg class="ic-stroke sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Water Safety Compact Card -->
+        <div class="layered-card-wrap">
+          <div id="floodLip" class="card-lip emerald-lip"></div>
+          <div class="layered-card">
+            <div id="compactFloodSquircle" class="squircle-badge emerald-sq">
+              <svg class="ic sm" viewBox="0 0 24 24"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z"/></svg>
+              <small id="compactFloodBadge">DRY</small>
+            </div>
+            <div class="layered-card-body">
+              <span class="card-kicker">Water Safety · <span id="compactFloodStatus">Standby</span></span>
+              <h3 id="compactFloodTitle" class="serif">Home is flood-safe</h3>
+              <p id="compactFloodMeta" class="card-meta">Floor dry · Alarm silent</p>
+            </div>
+            <button class="plus-action-btn" data-goto="flood" title="Open Flood Guard" aria-label="Open Flood Guard">
+              <svg class="ic-stroke sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Summary Tiles Below Pebble -->
+      <div id="heroMiniGrid" class="mini-grid">
+        <button class="mini-tile" data-goto="climate">
+          <span class="mini-top">
+            <span class="squircle-mini sky">
+              <svg class="ic sm" viewBox="0 0 24 24"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/></svg>
+            </span>
+            <span id="miniClimateBadge" class="mini-tag">Standby</span>
+          </span>
+          <strong id="miniTempVal" class="serif mini-big">28.4°C</strong>
+          <span id="miniClimateSub" class="mini-sub">Fan Off · Lights Off</span>
+        </button>
+
+        <button class="mini-tile" data-goto="flood">
+          <span class="mini-top">
+            <span class="squircle-mini emerald">
+              <svg class="ic sm" viewBox="0 0 24 24"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z"/></svg>
+            </span>
+            <span id="miniFloodBadge" class="mini-tag">Standby</span>
+          </span>
+          <strong id="miniFloodVal" class="serif mini-big">DRY</strong>
+          <span id="miniFloodSub" class="mini-sub">All clear</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: CLIMATE & AUTO-LIGHTING                                     -->
+    <!-- =================================================================== -->
+    <main id="view-climate" class="view">
+      <div class="page-bloom-stage" aria-hidden="true"><span class="page-bloom-pebble"></span></div>
+      <div class="section-head stagger-1">
+        <div>
+          <span class="card-kicker">Living Room Comfort</span>
+          <h2 class="serif section-title">Climate &amp; Lighting</h2>
+        </div>
+        <span id="climateLivePill" class="pill-tag preview">Standby</span>
+      </div>
+
+      <div class="editorial-card">
+        <div class="stat-split">
+          <div>
+            <span class="stat-label">Temperature</span>
+            <strong id="tempValue" class="stat-big">28.4°</strong>
+          </div>
+          <div>
+            <span class="stat-label">Humidity</span>
+            <strong id="humidityValue" class="stat-big">66%</strong>
+          </div>
+          <div>
+            <span class="stat-label">Room Light</span>
+            <strong id="lightValue" class="stat-big">Bright</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="obsidian-card">
+        <div class="obsidian-head">
+          <div>
+            <span class="obsidian-kicker">Comfort Preferences</span>
+            <h3 class="serif obsidian-title">How should your room respond?</h3>
+          </div>
+          <span class="squircle-mini amber">
+            <svg class="ic sm" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l9.5-12H13V2Z"/></svg>
+          </span>
+        </div>
+
+        <div class="segmented-dark">
+          <button id="btnClimateAuto" class="seg-dark active">Automatic</button>
+          <button id="btnClimateManual" class="seg-dark">Manual</button>
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-labels">
+            <span>Cool room automatically above</span>
+            <strong id="thresholdLabel">33°C</strong>
+          </div>
+          <input id="thresholdSlider" class="amber-slider" type="range" min="24" max="36" step="1" value="33" />
+        </div>
+
+        <div class="dual-pill-row">
+          <button id="btnFanToggle" class="btn-obsidian-toggle">
+            <svg class="ic sm" viewBox="0 0 24 24"><path d="M12 12c0-3 2.5-5.5 5-5.5 2 0 3.5 1.3 3.5 3.2 0 2-1.8 3.3-4.5 3.3H12Zm0 0c3 0 5.5 2.5 5.5 5 0 2-1.3 3.5-3.2 3.5-2 0-3.3-1.8-3.3-4.5V12Zm0 0c0 3-2.5 5.5-5 5.5-2 0-3.5-1.3-3.5-3.2 0-2 1.8-3.3 4.5-3.3H12Zm0 0c-3 0-5.5-2.5-5.5-5 0-2 1.3-3.5 3.2-3.5 2 0 3.3 1.8 3.3 4.5V12Z"/></svg>
+            <span id="fanToggleLabel">Fan: Off</span>
+          </button>
+          <button id="btnLightsToggle" class="btn-obsidian-toggle">
+            <svg class="ic sm" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2Zm-2.5 18h5v1.5a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V20Z"/></svg>
+            <span id="lightsToggleLabel">Lights: Off</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: FLOOD GUARD                                                 -->
+    <!-- =================================================================== -->
+    <main id="view-flood" class="view">
+      <div class="page-bloom-stage" aria-hidden="true"><span class="page-bloom-pebble"></span></div>
+      <div class="section-head stagger-1">
+        <div>
+          <span class="card-kicker">Water &amp; Flood Safety</span>
+          <h2 class="serif section-title">Flood Guard</h2>
+        </div>
+        <span id="floodLivePill" class="pill-tag preview">Standby</span>
+      </div>
+
+      <div class="obsidian-card center-card">
+        <div id="floodRing" class="flood-circle dry">
+          <span class="flood-icon-circle">
+            <svg class="ic md" viewBox="0 0 24 24"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z"/></svg>
+          </span>
+          <strong id="floodLevelBadge" class="serif flood-level-text">DRY</strong>
+          <small id="waterRawValue">Water Level: 0%</small>
+        </div>
+
+        <div class="water-meter-track">
+          <div id="waterMeterFill" class="water-meter-fill" style="width: 8%;"></div>
+        </div>
+
+        <div class="obsidian-meta-row">
+          <span>Status: <strong id="barrierStatusText">Safe</strong></span>
+          <span>Alarm: <strong id="alarmStatusText">Silent</strong></span>
+        </div>
+
+        <button id="btnMuteAlarm" class="btn-pill-light full-width">
+          <svg class="ic-stroke xs" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Zm11 4-6 6m0-6 6 6"/></svg>
+          <span id="muteAlarmLabel">Silence Flood Alarm</span>
+        </button>
+      </div>
+
+      <div class="editorial-card">
+        <span class="stat-label">Quick Alert Preview</span>
+        <div class="chip-row">
+          <button class="chip-btn" data-sim-flood="DRY">
+            <svg class="ic xs" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>Safe / Dry</span>
+          </button>
+          <button class="chip-btn" data-sim-flood="WARNING">
+            <svg class="ic xs" viewBox="0 0 24 24"><path d="M6.5 15.5a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.8 8a3.8 3.8 0 0 1-.3 7.5H6.5Zm2.5 2.5-1.2 3M13 18l-1.2 3M17 18l-1.2 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <span>Warning</span>
+          </button>
+          <button class="chip-btn danger" data-sim-flood="FLOOD">
+            <svg class="ic xs" viewBox="0 0 24 24"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z"/></svg>
+            <span>Flood Alert</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 4: ACTIVITY & KEYPAD PIN SETTINGS                              -->
+    <!-- =================================================================== -->
+    <main id="view-activity" class="view">
+      <div class="page-bloom-stage" aria-hidden="true"><span class="page-bloom-pebble"></span></div>
+      <div class="section-head stagger-1">
+        <div>
+          <span class="card-kicker">Home Activity &amp; Access</span>
+          <h2 class="serif section-title">Activity &amp; PIN</h2>
+        </div>
+        <span id="thingMeta" class="pill-tag subtle">Secured</span>
+      </div>
+
+      <div class="editorial-card">
+        <h3 class="serif card-subtitle">Door Keypad Passcode</h3>
+        <p class="card-meta">Update the 3–8 digit passcode used to unlock your front door.</p>
+        <form id="pinForm" class="pin-row">
+          <input id="newPinInput" type="password" inputmode="numeric" pattern="[0-9]{3,8}" minlength="3" maxlength="8" placeholder="3–8 digits (e.g. 123)" required />
+          <button type="submit" class="btn-pill-dark">Save PIN</button>
+        </form>
+      </div>
+
+      <div class="obsidian-card">
+        <div class="obsidian-head">
+          <div>
+            <span class="obsidian-kicker">Live Home Timeline</span>
+            <h3 class="serif obsidian-title">Recent events</h3>
+          </div>
+          <span id="wsBadgeText" class="mini-live-pill">Live</span>
+        </div>
+        <ul id="eventFeed" class="event-list">
+          <li class="event-row"><span>Loading recent home activity…</span></li>
+        </ul>
+      </div>
+    </main>
+
+    <!-- Floating Pill Bottom Navigation Dock (All solid black Atoms-style icons!) -->
+    <nav class="bottom-dock" aria-label="Main navigation">
+      <button class="dock-btn active" data-tab="home">
+        <span class="dock-icon pebble-nav-icon"></span>
+        <span>Home</span>
+      </button>
+      <button class="dock-btn" data-tab="climate">
+        <span class="dock-icon">
+          <svg class="ic sm" viewBox="0 0 24 24"><path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0Z"/></svg>
+        </span>
+        <span>Climate</span>
+      </button>
+      <button class="dock-btn" data-tab="flood">
+        <span class="dock-icon">
+          <svg class="ic sm" viewBox="0 0 24 24"><path d="M12 2.5C12 2.5 5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5Z"/></svg>
+        </span>
+        <span>Flood</span>
+      </button>
+      <button class="dock-btn" data-tab="activity">
+        <span class="dock-icon">
+          <svg class="ic sm" viewBox="0 0 24 24"><path d="M9 2h6v2H9V2Zm3 4a8 8 0 1 0 8 8 8 8 0 0 0-8-8Zm1 9h-2V9h2v6Z"/></svg>
+        </span>
+        <span>Activity</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
