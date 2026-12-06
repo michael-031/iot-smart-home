@@ -1,0 +1,13 @@
+{
+  "appId": "com.zuitt.haven",
+  "appName": "Haven.",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "backgroundColor": "#FAF7F0",
+    "allowMixedContent": true
+  }
+}

@@ -1,0 +1,85 @@
+name: Build & Release Haven Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag name (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: companion-app/package-lock.json
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install companion-app dependencies
+        working-directory: companion-app
+        run: npm ci
+
+      - name: Sync Capacitor Android project
+        working-directory: companion-app
+        run: npx cap sync android
+
+      - name: Build Android APK
+        working-directory: companion-app/android
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare versioned APK
+        id: pkg
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          fi
+          APK_NAME="Haven-${VERSION}.apk"
+          cp companion-app/android/app/build/outputs/apk/debug/app-debug.apk "${APK_NAME}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pkg.outputs.apk_name }}
+          path: ${{ steps.pkg.outputs.apk_name }}
+
+      - name: Create GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.pkg.outputs.version }}
+          name: Haven Smart Home ${{ steps.pkg.outputs.version }}
+          generate_release_notes: true
+          body: |
+            ## Haven. — Smart Weather & Flood-Ready Home (Android APK)
+
+            ### How to Install on Android
+            1. Download **`${{ steps.pkg.outputs.apk_name }}`** from the **Assets** section below.
+            2. Open the downloaded `.apk` file on your Android phone (allow **Install unknown apps** if prompted).
+            3. Open **Haven.**, go to the **Activity** tab → **Server Connection**, and enter your Render backend URL (e.g. `https://haven-smarthome.onrender.com`) or your local PC URL (`http://<PC-IP>:3000`).
+          files: |
+            ${{ steps.pkg.outputs.apk_name }}

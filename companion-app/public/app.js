@@ -5,7 +5,40 @@ let holdTimer = null;
 let isHolding = false;
 
 const HOLD_DURATION_MS = 780;
+const DEFAULT_CLOUD_SERVER = 'https://haven-smarthome.onrender.com';
+const SERVER_URL_STORAGE_KEY = 'haven_server_url';
 const $ = (id) => document.getElementById(id);
+
+function isCapacitorApp() {
+  return Boolean(window.Capacitor?.isNativePlatform?.());
+}
+
+function normalizeServerUrl(url) {
+  return String(url || '').trim().replace(/\/+$/, '');
+}
+
+function getServerBaseUrl() {
+  const saved = normalizeServerUrl(localStorage.getItem(SERVER_URL_STORAGE_KEY));
+  if (saved) return saved;
+  if (isCapacitorApp()) return DEFAULT_CLOUD_SERVER;
+  return ''; // Same-origin when served from Render or local Node server
+}
+
+function apiUrl(path) {
+  const base = getServerBaseUrl();
+  return base ? `${base}${path}` : path;
+}
+
+function getWebSocketUrl() {
+  const base = getServerBaseUrl();
+  if (base) {
+    const parsed = new URL(base);
+    const proto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${parsed.host}`;
+  }
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${location.host}`;
+}
 
 // Solid monochrome SVG icons (zero colored emojis)
 const ICONS = {
@@ -24,9 +57,15 @@ window.addEventListener('DOMContentLoaded', () => {
   $('compactDoorIcon').innerHTML = ICONS.lock;
   $('quickToggleIcon').innerHTML = ICONS.unlock;
 
-  // Register PWA Service Worker (enables native Install App on HTTPS cloud deploy)
-  if ('serviceWorker' in navigator) {
+  // Register PWA Service Worker (web only; Capacitor bundles assets locally)
+  if (!isCapacitorApp() && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  // Initialize Server Connection form
+  const serverInput = $('serverUrlInput');
+  if (serverInput) {
+    serverInput.value = getServerBaseUrl() || location.origin;
   }
 
   const splash = $('splashScreen');
@@ -71,7 +110,7 @@ function formatTime(iso) {
 }
 
 async function postJson(url, body) {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -444,11 +483,34 @@ function render(state) {
 }
 
 // ============================================================================
-// WebSocket Live Sync
+// WebSocket Live Sync & Server Connection
 // ============================================================================
+let activeWs = null;
+let wsReconnectTimer = null;
+
+function fetchInitialState() {
+  fetch(apiUrl('/api/state'))
+    .then((r) => r.json())
+    .then(render)
+    .catch(() => {});
+}
+
 function connectWebSocket() {
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  const ws = new WebSocket(`${proto}://${location.host}`);
+  clearTimeout(wsReconnectTimer);
+  if (activeWs) {
+    activeWs.onclose = null;
+    activeWs.close();
+  }
+
+  let ws;
+  try {
+    ws = new WebSocket(getWebSocketUrl());
+  } catch {
+    $('stripSyncVal').textContent = '…';
+    $('wsBadgeText').textContent = 'Check URL';
+    return;
+  }
+  activeWs = ws;
 
   ws.onopen = () => {
     $('stripSyncVal').textContent = 'LIVE';
@@ -463,9 +525,31 @@ function connectWebSocket() {
   ws.onclose = () => {
     $('stripSyncVal').textContent = '…';
     $('wsBadgeText').textContent = 'Retry…';
-    setTimeout(connectWebSocket, 2000);
+    wsReconnectTimer = setTimeout(connectWebSocket, 2500);
   };
 }
 
-fetch('/api/state').then((r) => r.json()).then(render).catch(() => {});
+$('serverUrlForm')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const raw = normalizeServerUrl($('serverUrlInput').value);
+  if (!raw) {
+    localStorage.removeItem(SERVER_URL_STORAGE_KEY);
+    showToast('Reset to default server');
+  } else {
+    try {
+      const parsed = new URL(raw);
+      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Invalid protocol');
+      localStorage.setItem(SERVER_URL_STORAGE_KEY, parsed.origin);
+      $('serverUrlInput').value = parsed.origin;
+      showToast(`Connecting to ${parsed.host}…`);
+    } catch {
+      showToast('Enter a valid http:// or https:// URL');
+      return;
+    }
+  }
+  fetchInitialState();
+  connectWebSocket();
+});
+
+fetchInitialState();
 connectWebSocket();
