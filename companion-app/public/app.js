@@ -464,9 +464,14 @@ function render(state) {
   const pct = typeof state.flood.percent === 'number'
     ? state.flood.percent
     : Math.min(100, Math.max(0, Math.round((state.flood.waterRaw / 2400) * 100)));
+  const indicatorLabel = (manualAlarm || floodLvl === 'FLOOD')
+    ? 'Red LED'
+    : floodLvl === 'WARNING'
+      ? 'Blue LED'
+      : 'LEDs Off';
   $('waterRawValue').textContent = `Water Level: ${pct}%`;
   $('barrierStatusText').textContent =
-    manualAlarm ? 'Manual Alert' : floodLvl === 'FLOOD' ? 'Emergency' : floodLvl === 'WARNING' ? 'Rising' : 'Safe';
+    (manualAlarm || floodLvl === 'FLOOD') ? 'Red LED Blinking' : floodLvl === 'WARNING' ? 'Blue LED On' : 'LEDs Off';
   $('alarmStatusText').textContent = state.flood.alarm ? 'Active' : 'Armed';
   $('floodThresholdLabel').textContent = `${floodThreshPct}%`;
   $('floodThresholdSlider').value = floodThreshPct;
@@ -475,24 +480,16 @@ function render(state) {
   $('waterMeterFill').style.width = `${Math.max(8, pct)}%`;
 
   $('miniFloodBadge').textContent = state.flood.online ? 'Live' : 'Standby';
-  $('miniFloodVal').textContent = floodLvl;
-  $('miniFloodSub').textContent =
-    floodLvl === 'FLOOD' ? 'Emergency alert' : floodLvl === 'WARNING' ? 'Water rising' : 'All clear';
+  $('miniFloodVal').textContent = manualAlarm ? 'ALERT' : floodLvl;
+  $('miniFloodSub').textContent = `Water ${pct}% · ${indicatorLabel}`;
 
-  $('floodLip').className = `card-lip ${floodLvl === 'FLOOD' ? 'flame-lip' : floodLvl === 'WARNING' ? 'amber-lip' : 'emerald-lip'}`;
-  $('compactFloodSquircle').className = `squircle-badge ${floodLvl === 'FLOOD' ? 'flame-sq' : 'emerald-sq'}`;
-  $('compactFloodBadge').textContent = floodLvl === 'WARNING' ? 'WARN' : floodLvl;
+  $('floodLip').className = `card-lip ${(manualAlarm || floodLvl === 'FLOOD') ? 'flame-lip' : floodLvl === 'WARNING' ? 'amber-lip' : 'emerald-lip'}`;
+  $('compactFloodSquircle').className = `squircle-badge ${(manualAlarm || floodLvl === 'FLOOD') ? 'flame-sq' : 'emerald-sq'}`;
+  $('compactFloodBadge').textContent = manualAlarm ? 'ALERT' : floodLvl === 'WARNING' ? 'WARN' : floodLvl;
   $('compactFloodStatus').textContent = state.flood.online ? 'Connected' : 'Standby';
   $('compactFloodTitle').textContent =
-    floodLvl === 'FLOOD' ? 'Flood alert active' : floodLvl === 'WARNING' ? 'Water rising' : 'Home is flood-safe';
-  $('compactFloodMeta').textContent =
-    manualAlarm
-      ? 'Manual emergency alarm active'
-      : floodLvl === 'FLOOD'
-        ? 'Emergency alert · Alarm active'
-        : floodLvl === 'WARNING'
-          ? 'Early water warning detected'
-          : 'Floor dry · Alarm armed';
+    manualAlarm ? 'Manual emergency active' : floodLvl === 'FLOOD' ? 'Flood alert active' : floodLvl === 'WARNING' ? 'Water rising' : 'Home is flood-safe';
+  $('compactFloodMeta').textContent = `Water ${pct}% · ${indicatorLabel}`;
 
   // Event Feed
   const feed = $('eventFeed');
