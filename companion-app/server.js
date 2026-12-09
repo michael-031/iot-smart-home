@@ -121,9 +121,13 @@ const state = {
   },
   flood: {
     waterRaw: 120,
+    percent: 5,
+    thresholdPct: 58,
     level: 'DRY', // DRY | WARNING | FLOOD
     barrier: 'OPEN', // OPEN | CLOSED
     alarm: false,
+    manualAlarm: false,
+    muted: false,
     online: false, // Flips to true automatically once Member 3 ESP32 publishes
     updatedAt: null,
   },
@@ -293,8 +297,10 @@ mqttClient.on('message', (topic, messageBuffer) => {
       const prevLevel = state.flood.level;
       if (typeof f.waterRaw === 'number') state.flood.waterRaw = f.waterRaw;
       if (typeof f.percent === 'number') state.flood.percent = f.percent;
+      if (typeof f.thresholdPct === 'number') state.flood.thresholdPct = f.thresholdPct;
       if (f.level) state.flood.level = String(f.level).toUpperCase();
       if (typeof f.alarm === 'boolean') state.flood.alarm = f.alarm;
+      if (typeof f.manualAlarm === 'boolean') state.flood.manualAlarm = f.manualAlarm;
       if (typeof f.muted === 'boolean') state.flood.muted = f.muted;
       state.flood.online = true;
       state.flood.updatedAt = now;
@@ -524,23 +530,60 @@ app.post('/api/climate/command', async (req, res) => {
 
 // Member 3: Flood Detector & Barrier Control
 app.post('/api/flood/command', async (req, res) => {
-  const { command, simulateLevel } = req.body || {};
+  const { command, simulateLevel, thresholdPct } = req.body || {};
+
+  // Adjust Flood Emergency Threshold (20%–95%)
+  if (typeof thresholdPct === 'number' && !Number.isNaN(thresholdPct)) {
+    const pct = Math.min(95, Math.max(20, Math.round(thresholdPct)));
+    state.flood.thresholdPct = pct;
+    const currentPct = typeof state.flood.percent === 'number'
+      ? state.flood.percent
+      : Math.min(100, Math.max(0, Math.round((state.flood.waterRaw / 2400) * 100)));
+    const warnPct = Math.max(10, Math.round(pct * 0.35));
+    if (currentPct >= pct) {
+      state.flood.level = 'FLOOD';
+      if (!state.flood.muted) state.flood.alarm = true;
+    } else if (currentPct >= warnPct) {
+      state.flood.level = 'WARNING';
+      if (!state.flood.manualAlarm) state.flood.alarm = false;
+    } else {
+      state.flood.level = 'DRY';
+      if (!state.flood.manualAlarm) state.flood.alarm = false;
+    }
+    state.flood.updatedAt = new Date().toISOString();
+    addEvent('Flood Guard', `Flood emergency threshold set to ${pct}%`, 'info');
+
+    let published = false;
+    if (mqttClient.connected) {
+      try {
+        await publishJson(TOPICS.doorCommands, { command: 'set_flood_threshold', value: pct });
+        published = true;
+      } catch (err) {
+        console.warn('[FLOOD] Threshold publish warning:', err.message);
+      }
+    }
+    broadcastState();
+    return res.json({ ok: true, published, state: state.flood });
+  }
 
   // Optional demo simulator for Member 3 before ESP32 #3 is wired
   if (simulateLevel && ['DRY', 'WARNING', 'FLOOD'].includes(String(simulateLevel).toUpperCase())) {
     const lvl = String(simulateLevel).toUpperCase();
+    const thresh = state.flood.thresholdPct || 58;
+    const simPct = lvl === 'FLOOD' ? Math.min(100, Math.max(thresh + 10, 90)) : lvl === 'WARNING' ? Math.max(15, Math.round(thresh * 0.6)) : 5;
     state.flood.level = lvl;
-    state.flood.waterRaw = lvl === 'FLOOD' ? 2400 : lvl === 'WARNING' ? 1200 : 120;
+    state.flood.percent = simPct;
+    state.flood.waterRaw = Math.round((simPct / 100) * 2400);
     if (lvl === 'FLOOD') {
       state.flood.barrier = 'CLOSED';
-      state.flood.alarm = true;
-      addEvent('FLOOD', '[Preview] Simulated FLOOD — barrier auto-closed & alarm ON', 'danger');
+      state.flood.alarm = !state.flood.muted;
+      addEvent('Flood Guard', '[Preview] Simulated FLOOD — alarm triggered', 'danger');
     } else if (lvl === 'WARNING') {
-      state.flood.alarm = false;
-      addEvent('FLOOD', '[Preview] Simulated water WARNING', 'warning');
+      state.flood.alarm = state.flood.manualAlarm && !state.flood.muted;
+      addEvent('Flood Guard', '[Preview] Simulated water WARNING', 'warning');
     } else {
-      state.flood.alarm = false;
-      addEvent('FLOOD', '[Preview] Water level returned to DRY', 'success');
+      state.flood.alarm = state.flood.manualAlarm && !state.flood.muted;
+      addEvent('Flood Guard', '[Preview] Water level returned to DRY', 'success');
     }
     state.flood.updatedAt = new Date().toISOString();
     broadcastState();
@@ -548,8 +591,8 @@ app.post('/api/flood/command', async (req, res) => {
   }
 
   const cmd = String(command || '').toLowerCase();
-  if (!['open', 'close', 'mute', 'unmute'].includes(cmd)) {
-    return res.status(400).json({ error: 'command must be "open", "close", "mute", or "unmute"' });
+  if (!['open', 'close', 'mute', 'unmute', 'trigger_alarm', 'stop_alarm'].includes(cmd)) {
+    return res.status(400).json({ error: 'command must be "open", "close", "mute", "unmute", "trigger_alarm", or "stop_alarm"' });
   }
 
   if (cmd === 'open') state.flood.barrier = 'OPEN';
@@ -560,15 +603,39 @@ app.post('/api/flood/command', async (req, res) => {
   }
   if (cmd === 'unmute') {
     state.flood.muted = false;
+    if (state.flood.level === 'FLOOD' || state.flood.manualAlarm) {
+      state.flood.alarm = true;
+    }
+  }
+  if (cmd === 'trigger_alarm') {
+    state.flood.manualAlarm = true;
+    state.flood.muted = false;
+    state.flood.alarm = true;
+  }
+  if (cmd === 'stop_alarm') {
+    state.flood.manualAlarm = false;
+    if (state.flood.level !== 'FLOOD') {
+      state.flood.alarm = false;
+    }
   }
   state.flood.updatedAt = new Date().toISOString();
-  addEvent('Flood Guard', cmd === 'mute' ? 'Flood alarm silenced' : cmd === 'unmute' ? 'Flood alarm re-enabled' : `Flood status updated`, 'info');
+
+  if (cmd === 'trigger_alarm') {
+    addEvent('Flood Guard', 'Manual flood emergency alarm triggered from Haven App', 'danger');
+  } else if (cmd === 'stop_alarm') {
+    addEvent('Flood Guard', 'Manual flood emergency alarm stopped', 'info');
+  } else {
+    addEvent('Flood Guard', cmd === 'mute' ? 'Flood alarm silenced' : cmd === 'unmute' ? 'Flood alarm re-enabled' : 'Flood status updated', 'info');
+  }
 
   let published = false;
   if (mqttClient.connected) {
     try {
       if (cmd === 'mute' || cmd === 'unmute') {
         await publishJson(TOPICS.doorCommands, { command: cmd });
+        published = true;
+      } else if (cmd === 'trigger_alarm' || cmd === 'stop_alarm') {
+        await publishJson(TOPICS.doorCommands, { command: 'flood_alarm', value: cmd === 'trigger_alarm' });
         published = true;
       }
       if (GROUP_TOPICS_ENABLED) {

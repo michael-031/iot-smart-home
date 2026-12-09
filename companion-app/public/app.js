@@ -297,10 +297,31 @@ $('btnLightsToggle').addEventListener('click', () =>
   postJson('/api/climate/command', { mode: 'MANUAL', lights: !(currentState?.climate?.lights) })
 );
 
-$('btnMuteAlarm').addEventListener('click', () => {
-  const nextCmd = currentState?.flood?.muted ? 'unmute' : 'mute';
-  postJson('/api/flood/command', { command: nextCmd }).then(() =>
-    showToast(nextCmd === 'mute' ? 'Flood alarm silenced' : 'Flood alarm re-enabled')
+$('btnManualFloodAlarm').addEventListener('click', () => {
+  const isManualOn = Boolean(currentState?.flood?.manualAlarm);
+  const nextCmd = isManualOn ? 'stop_alarm' : 'trigger_alarm';
+  postJson('/api/flood/command', { command: nextCmd }).then(() => {
+    if (nextCmd === 'trigger_alarm') {
+      showMoment({
+        eyebrow: 'Flood Guard',
+        title: 'Emergency Alarm',
+        sub: 'Manual flood siren activated',
+        iconKey: 'drop',
+        theme: 'flood',
+      });
+    } else {
+      showToast('Manual emergency alarm stopped');
+    }
+  });
+});
+
+$('floodThresholdSlider').addEventListener('input', (e) => {
+  $('floodThresholdLabel').textContent = `${e.target.value}%`;
+});
+
+$('floodThresholdSlider').addEventListener('change', (e) => {
+  postJson('/api/flood/command', { thresholdPct: Number(e.target.value) }).then(() =>
+    showToast(`Flood emergency threshold set to ${e.target.value}%`)
   );
 });
 
@@ -393,6 +414,9 @@ function render(state) {
   if (state.door.alert) {
     $('globalAlertText').textContent = `Security alert: ${state.door.failedAttempts || 3} wrong keypad passcodes`;
     $('globalAlert').classList.remove('hidden');
+  } else if (state.flood.manualAlarm) {
+    $('globalAlertText').textContent = 'Manual flood emergency alarm is active!';
+    $('globalAlert').classList.remove('hidden');
   } else if (floodLvl === 'FLOOD') {
     $('globalAlertText').textContent = 'Flood alert — rising water detected at home!';
     $('globalAlert').classList.remove('hidden');
@@ -431,20 +455,23 @@ function render(state) {
   $('compactClimateMeta').textContent = `${state.climate.humidity}% Humidity · Fan ${state.climate.fan ? 'On' : 'Off'} · Lights ${lightLevelTag}`;
 
   // Flood Guard
+  const manualAlarm = Boolean(state.flood.manualAlarm);
+  const floodThreshPct = typeof state.flood.thresholdPct === 'number' ? state.flood.thresholdPct : 58;
   $('floodLivePill').textContent = state.flood.online ? 'Connected' : 'Standby';
   $('floodLivePill').className = `pill-tag ${state.flood.online ? 'live' : 'preview'}`;
-  $('floodRing').className = `flood-circle ${floodLvl.toLowerCase()}`;
-  $('floodLevelBadge').textContent = floodLvl;
+  $('floodRing').className = `flood-circle ${manualAlarm ? 'flood' : floodLvl.toLowerCase()}`;
+  $('floodLevelBadge').textContent = manualAlarm ? 'EMERGENCY' : floodLvl;
   const pct = typeof state.flood.percent === 'number'
     ? state.flood.percent
     : Math.min(100, Math.max(0, Math.round((state.flood.waterRaw / 2400) * 100)));
   $('waterRawValue').textContent = `Water Level: ${pct}%`;
   $('barrierStatusText').textContent =
-    floodLvl === 'FLOOD' ? 'Emergency' : floodLvl === 'WARNING' ? 'Rising' : 'Safe';
-  $('alarmStatusText').textContent = state.flood.muted
-    ? 'Silenced'
-    : state.flood.alarm ? 'Active' : 'Silent';
-  $('muteAlarmLabel').textContent = state.flood.muted ? 'Re-enable Flood Alarm' : 'Silence Flood Alarm';
+    manualAlarm ? 'Manual Alert' : floodLvl === 'FLOOD' ? 'Emergency' : floodLvl === 'WARNING' ? 'Rising' : 'Safe';
+  $('alarmStatusText').textContent = state.flood.alarm ? 'Active' : 'Armed';
+  $('floodThresholdLabel').textContent = `${floodThreshPct}%`;
+  $('floodThresholdSlider').value = floodThreshPct;
+  $('btnManualFloodAlarm').classList.toggle('active', manualAlarm);
+  $('manualFloodAlarmLabel').textContent = manualAlarm ? 'Stop Emergency Alarm' : 'Trigger Emergency Alarm';
   $('waterMeterFill').style.width = `${Math.max(8, pct)}%`;
 
   $('miniFloodBadge').textContent = state.flood.online ? 'Live' : 'Standby';
@@ -459,11 +486,13 @@ function render(state) {
   $('compactFloodTitle').textContent =
     floodLvl === 'FLOOD' ? 'Flood alert active' : floodLvl === 'WARNING' ? 'Water rising' : 'Home is flood-safe';
   $('compactFloodMeta').textContent =
-    floodLvl === 'FLOOD'
-      ? `Emergency alert · Alarm ${state.flood.muted ? 'silenced' : 'active'}`
-      : floodLvl === 'WARNING'
-        ? 'Early water warning detected'
-        : 'Floor dry · Alarm silent';
+    manualAlarm
+      ? 'Manual emergency alarm active'
+      : floodLvl === 'FLOOD'
+        ? 'Emergency alert · Alarm active'
+        : floodLvl === 'WARNING'
+          ? 'Early water warning detected'
+          : 'Floor dry · Alarm armed';
 
   // Event Feed
   const feed = $('eventFeed');

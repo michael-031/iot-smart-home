@@ -257,7 +257,7 @@
             <div class="layered-card-body">
               <span class="card-kicker">Water Safety · <span id="compactFloodStatus">Standby</span></span>
               <h3 id="compactFloodTitle" class="serif">Home is flood-safe</h3>
-              <p id="compactFloodMeta" class="card-meta">Floor dry · Alarm silent</p>
+              <p id="compactFloodMeta" class="card-meta">Floor dry · Alarm armed</p>
             </div>
             <button class="plus-action-btn" data-goto="flood" title="Open Flood Guard" aria-label="Open Flood Guard">
               <svg class="ic-stroke sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -387,13 +387,23 @@
 
         <div class="obsidian-meta-row">
           <span>Status: <strong id="barrierStatusText">Safe</strong></span>
-          <span>Alarm: <strong id="alarmStatusText">Silent</strong></span>
+          <span>Alarm: <strong id="alarmStatusText">Armed</strong></span>
         </div>
 
-        <button id="btnMuteAlarm" class="btn-pill-light full-width">
-          <svg class="ic-stroke xs" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Zm11 4-6 6m0-6 6 6"/></svg>
-          <span id="muteAlarmLabel">Silence Flood Alarm</span>
-        </button>
+        <div class="slider-block flood-threshold-block">
+          <div class="slider-labels">
+            <span>Trigger flood emergency above</span>
+            <strong id="floodThresholdLabel">58%</strong>
+          </div>
+          <input id="floodThresholdSlider" class="amber-slider" type="range" min="20" max="90" step="2" value="58" />
+        </div>
+
+        <div class="flood-action-stack">
+          <button id="btnManualFloodAlarm" class="btn-pill-danger full-width">
+            <svg class="ic xs" viewBox="0 0 24 24"><path d="M12 2.5 1.8 20.2A1 1 0 0 0 2.7 21.7h18.6a1 1 0 0 0 .9-1.5L12 2.5Zm-1 6.5h2v6h-2V9Zm0 8h2v2h-2v-2Z"/></svg>
+            <span id="manualFloodAlarmLabel">Trigger Emergency Alarm</span>
+          </button>
+        </div>
       </div>
 
       <div class="editorial-card">

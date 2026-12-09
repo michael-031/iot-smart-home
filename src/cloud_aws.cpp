@@ -85,6 +85,10 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
         floodSetMuted(true);
     } else if (cmd == "unmute") {
         floodSetMuted(false);
+    } else if (cmd == "flood_alarm" && doc["value"].is<bool>()) {
+        floodSetManualAlarm(doc["value"].as<bool>());
+    } else if (cmd == "set_flood_threshold" && doc["value"].is<int>()) {
+        floodSetThresholdPercent(doc["value"].as<int>());
     }
 }
 
@@ -152,11 +156,13 @@ void cloudPublishState(const char* source, bool isHeartbeat) {
 
     // Feature 3: Flood / Water Level telemetry
     JsonObject flood = doc["flood"].to<JsonObject>();
-    flood["waterRaw"] = f.raw;
-    flood["percent"]  = f.percent;
-    flood["level"]    = floodStateName(f.state);
-    flood["alarm"]    = f.alarmActive;
-    flood["muted"]    = f.muted;
+    flood["waterRaw"]     = f.raw;
+    flood["percent"]      = f.percent;
+    flood["thresholdPct"] = f.thresholdPct;
+    flood["level"]        = floodStateName(f.state);
+    flood["alarm"]        = f.alarmActive;
+    flood["manualAlarm"]  = f.manualAlarm;
+    flood["muted"]        = f.muted;
 
     char jsonBuffer[640];
     serializeJson(doc, jsonBuffer, sizeof(jsonBuffer));
